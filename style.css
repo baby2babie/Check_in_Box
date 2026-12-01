@@ -964,11 +964,15 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
           mask:radial-gradient(circle var(--cut) at 0 0, #0000 97%, #000), radial-gradient(circle var(--cut) at 0 100%, #0000 97%, #000), radial-gradient(circle var(--sc) at 100% 50%, #0000 97%, #000) 0 0/100% var(--scp) repeat-y;
           mask-composite:intersect;
 }
-.cp-tab svg{ width:26px; height:26px; fill:none; stroke:var(--ok); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.cp-tab svg{ width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round; }
 .cp-wait .cp-tab{ color:#fff; background:#E4624D; }
-.cp-done .cp-tab, .cp-skip .cp-tab{ color:var(--ink-2); background:#E4DCD4; font-weight:500; font-size:14px; }
-.cp-skip::before{ background:#EFE8E1; }
-.cp-skip .cp-logo img{ filter:grayscale(1); opacity:.55; }
+.cp-done .cp-tab{ color:#4A4A4F; background:#F1F1F3; font-weight:500; font-size:14px; }   /* หักบิลแล้ว = ป้ายเทาอ่อน + ติ๊กเขียว (แบบ Collected) */
+.cp-done .cp-tab svg{ stroke:#2A8A57; }
+.cp-skip .cp-tab{ color:#E8ECF0; background:#6B7785; font-weight:500; font-size:14px; }  /* ไม่ใช้สิทธิ์ = เทาน้ำเงินเข้ม เห็นชัดบนพื้นเบจ */
+.cp-skip::before{ background:#D5DBE1; }
+.cp-skip .cp-logo img{ filter:grayscale(1); opacity:.6; }
+.cp-skip .cp-amt.is-muted{ color:#4F5B69; }
+.cp-skip .cp-name, .cp-skip .cp-sub{ color:#5E6A78; }
 @media (prefers-reduced-motion:reduce){ .cp{ animation:none; } }
 
 /* พื้นหลังรายการประวัติ: เบจอุ่นเข้มกว่าคูปอง ให้การ์ดขาวลอยเด่นขึ้น */

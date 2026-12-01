@@ -1357,10 +1357,10 @@ function formatMonthLabel(monthKey) {
 
 function getTierMeta(tierRaw) {
   if (String(tierRaw).trim() === 'PAID') {
-    return { name: 'กล่องชำระบิลตรงเวลา', reason: '', color: TIER_COLORS.paid };
+    return { name: 'ชำระบิลตรงเวลา', reason: '', color: TIER_COLORS.paid };
   }
   const cfg = LB_CONFIG.find(c => c.milestone === Number(tierRaw));
-  if (cfg) return { name: cfg.name, reason: '', color: TIER_COLORS[cfg.tier] };
+  if (cfg) return { name: 'เช็คอิน ' + cfg.milestone + ' วัน', reason: '', color: TIER_COLORS[cfg.tier] };
   return { name: 'ไม่ทราบ', reason: '', color: '#8B929C' };
 }
 
@@ -1465,7 +1465,7 @@ function renderProfile(d) {
   }).join('');
   const lines = [];
   (d.helpers || []).forEach(h => {
-    const box = /^\d+$/.test(String(h.tier)) ? 'กล่อง ' + esc(h.tier) + ' วัน' : 'กล่องชำระบิลตรงเวลา';
+    const box = /^\d+$/.test(String(h.tier)) ? 'เช็คอิน ' + esc(h.tier) + ' วัน' : 'ชำระบิลตรงเวลา';
     const tags = [];
     if (h.helper) tags.push(`<em class="pf-tag">ตัวช่วย ${esc(pfHelperName(h.helper))}</em>`);
     if (h.respun) tags.push('<em class="pf-tag">ลุ้นอีกครั้ง</em>');
