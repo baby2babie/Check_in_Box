@@ -288,8 +288,8 @@ const HELPER_META = {
   boost: { name: 'BOOSTER', short: 'BOOSTER', desc: 'โอกาสได้ส่วนลดสูงขึ้นกว่าปกติ' },
   floor: { name: 'SAFE+',   short: 'SAFE+',   desc: 'รอบนี้จะไม่ได้ส่วนลดต่ำสุดของกล่องแน่นอน' },
   up:    { name: 'UPGRADE', short: 'UPGRADE', desc: 'ลุ้นด้วยรางวัลของกล่องระดับถัดไป' },
-  two:   { name: 'TWIN',    short: 'TWIN',    desc: 'หมุน 2 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
-  triple:{ name: 'TRIPLE',  short: 'TRIPLE',  desc: 'หมุน 3 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
+  two:   { name: 'TWIN',    short: 'TWIN',    desc: 'ระบบหมุนให้ 2 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
+  triple:{ name: 'TRIPLE',  short: 'TRIPLE',  desc: 'ระบบหมุนให้ 3 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
   magnet:{ name: 'MAGNET',  short: 'MAGNET',  desc: 'ดึงโอกาสไปที่ส่วนลดสูงสุดของกล่อง' },
   vip:   { name: 'LEGEND TOUCH', short: 'LEGEND', desc: 'ลุ้นด้วยสิทธิ์ระดับ Legend 1 รอบ' }
 };
