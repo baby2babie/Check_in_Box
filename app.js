@@ -171,6 +171,7 @@ const helperSheet = document.getElementById('helperSheet');
 const bgm         = document.getElementById('bgm');
 const btnMusic    = document.getElementById('btn-music');
 const wheelCanvas  = document.getElementById('wheelCanvas');
+const wheelPointerEl = document.querySelector('.wheel-pointer');
 const wheelCtx     = wheelCanvas.getContext('2d');
 
 // stock = milestone keys (string) ที่มีคูปองเปิดได้จริงตอนนี้ เรียงตามลำดับที่จะเปิด
@@ -184,7 +185,7 @@ let manualRetryCount = 0; // จำนวนครั้งที่ผู้ใ
 // ============================================================
 //  UI helpers
 // ============================================================
-function setState(s) { revealCard.dataset.state = s; }
+function setState(s) { revealCard.dataset.state = s; if (s !== 'play' && wheelPointerEl) wheelPointerEl.style.transform = ''; }
 
 // เดิมใช้ไฮไลต์แถบขั้นตอน (หมุน/เฉลย) — เอาแถบออกแล้วเพราะเห็นผลตอนวงล้อหยุดอยู่แล้ว
 // เก็บฟังก์ชันไว้เป็นจุดเรียกเปล่าๆ กันโค้ดจุดอื่นที่ยังเรียก setPhase(...) พัง
@@ -288,6 +289,7 @@ const HELPER_META = {
   floor: { name: 'SAFE+',   short: 'SAFE+',   desc: 'รอบนี้จะไม่ได้ส่วนลดต่ำสุดของกล่องแน่นอน' },
   up:    { name: 'UPGRADE', short: 'UPGRADE', desc: 'ลุ้นด้วยรางวัลของกล่องระดับถัดไป' },
   two:   { name: 'TWIN',    short: 'TWIN',    desc: 'หมุน 2 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
+  triple:{ name: 'TRIPLE',  short: 'TRIPLE',  desc: 'หมุน 3 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
   magnet:{ name: 'MAGNET',  short: 'MAGNET',  desc: 'ดึงโอกาสไปที่ส่วนลดสูงสุดของกล่อง' },
   vip:   { name: 'LEGEND TOUCH', short: 'LEGEND', desc: 'ลุ้นด้วยสิทธิ์ระดับ Legend 1 รอบ' }
 };
@@ -346,6 +348,9 @@ function setHelperHint(res, fromMilestone) {
     const p = String(res.draws).split(',').map(Number);
     if (p.length === 2 && p[0] !== p[1]) pendingHint = `TWIN ได้ ${p[0]} กับ ${p[1]} บาท เลือก ${amt} บาท`;
     else if (p.length === 2) pendingHint = `TWIN ได้ ${amt} บาททั้งสองครั้ง เลือก ${amt} บาท`;
+  } else if (res.helper_used === 'triple' && res.draws) {
+    const p = String(res.draws).split(',').map(Number);
+    if (p.length === 3) pendingHint = `TRIPLE ได้ ${p.join(' กับ ')} บาท เลือก ${amt} บาท`;
   } else if (res.helper_used === 'up') {
     const n = NEXT_BOX[fromMilestone];
     if (n) pendingHint = `UPGRADE ลุ้นด้วยรางวัลของกล่อง ${n} วัน`;
@@ -734,8 +739,22 @@ function drawWheel(highlightIdx) {
     ctx.restore();
   }
 
+  // ประกายบนช่องรางวัลสูงสุด (เฉพาะตอนนิ่ง) — ชวนให้อยากลุ้นช่องทอง
+  if (!REDUCED_MOTION && goldIdx >= 0 && revealCard.dataset.state !== 'play') {
+    const ga = wheelRotation + goldIdx * slice + slice / 2, gr = r * 0.5;
+    const gx = center + Math.cos(ga) * gr, gy = center + Math.sin(ga) * gr;
+    const gOn = Math.floor(performance.now() / 420) % 2 === 0, gs = wheelSize * (gOn ? 0.034 : 0.018);
+    ctx.save();
+    ctx.translate(gx, gy);
+    ctx.fillStyle = '#FFFBE6'; ctx.shadowColor = '#FFFFFF'; ctx.shadowBlur = 8;
+    ctx.beginPath();
+    for (let q = 0; q < 8; q++) { const rr = (q % 2) ? gs * 0.28 : gs, qa = q * Math.PI / 4; ctx.lineTo(Math.cos(qa) * rr, Math.sin(qa) * rr); }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
   // หลอดไฟบนกรอบ — สลับติด/ดับทุก ~0.4 วินาที (ปิดเมื่อผู้ใช้ตั้งค่าลดแอนิเมชัน)
-  const phase = REDUCED_MOTION ? 0 : Math.floor(performance.now() / 420) % 2;
+  const phase = REDUCED_MOTION ? 0 : Math.floor(performance.now() / (revealCard.dataset.state === 'play' ? 180 : 420)) % 2;
   const rb = R - rimW / 2;
   for (let i = 0; i < RIM_BULBS; i++) {
     const ang = (i / RIM_BULBS) * Math.PI * 2 - Math.PI / 2;
@@ -768,6 +787,42 @@ function drawWheel(highlightIdx) {
     }
   }
   ctx.shadowBlur = 0;
+  updatePointer();
+}
+
+// ลูกศรชี้สะดุ้งตามหมุดทุกช่องที่ผ่าน + เสียงติ๊กเบาๆ (เฉพาะตอนเปิดเสียงไว้ และไม่เกินราว 11 ครั้ง/วินาที)
+let lastPtrIdx = -1, lastTickAt = 0, tickAudio = null;
+function ensureTickAudio() {
+  try {
+    if (!tickAudio) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) tickAudio = new AC(); }
+    if (tickAudio && tickAudio.state === 'suspended') tickAudio.resume();
+  } catch (e) {}
+}
+document.addEventListener('pointerdown', ensureTickAudio, { passive: true });
+function tickSound() {
+  if (!tickAudio || !musicOn || tickAudio.state !== 'running') return;
+  try {
+    const t = tickAudio.currentTime, o = tickAudio.createOscillator(), g = tickAudio.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.03);
+    g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    o.connect(g); g.connect(tickAudio.destination);
+    o.start(t); o.stop(t + 0.05);
+  } catch (e) {}
+}
+function updatePointer() {
+  if (!wheelPointerEl) return;
+  if (REDUCED_MOTION || revealCard.dataset.state !== 'play' || !wheelValues.length) {
+    if (wheelPointerEl.style.transform) wheelPointerEl.style.transform = '';
+    return;
+  }
+  const n = wheelValues.length, slice = Math.PI * 2 / n;
+  const norm = (((-Math.PI / 2 - wheelRotation) % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
+  const pos = norm / slice, idx = Math.floor(pos), f = pos - idx;
+  const now = performance.now();
+  if (idx !== lastPtrIdx) { lastPtrIdx = idx; if (now - lastTickAt > 90) { lastTickAt = now; tickSound(); } }
+  const k = f > 0.65 ? (f - 0.65) / 0.35 : 0;          // หมุดดันปลายลูกศร แล้วดีดกลับ
+  wheelPointerEl.style.transform = 'translateX(-50%) rotate(' + (-16 * k * k).toFixed(2) + 'deg)';
 }
 
 // ให้หลอดไฟกระพริบตอนวงล้ออยู่นิ่ง (ตอนหมุน/ชะลอ มีการวาดทุกเฟรมอยู่แล้ว)
@@ -1309,6 +1364,20 @@ function getTierMeta(tierRaw) {
   return { name: 'ไม่ทราบ', reason: '', color: '#8B929C' };
 }
 
+// ลูกศรชี้ลงบอกว่ามีรายการให้เลื่อนต่อ: โผล่เฉพาะเมื่อเนื้อหายาวเกินจอ และจางหายเมื่อเลื่อนลงเกิน ~40px
+(function () {
+  const hb = document.getElementById('history-body'), hint = document.getElementById('histHint');
+  if (!hb || !hint) return;
+  const update = () => {
+    const more = hb.scrollHeight - hb.clientHeight > 24;
+    hint.classList.toggle('show', more && hb.scrollTop < 40);
+  };
+  hb.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  new MutationObserver(() => requestAnimationFrame(update)).observe(hb, { childList: true });
+  if (window.ResizeObserver) new ResizeObserver(update).observe(hb);
+})();
+
 let historyLastFocus = null;
 
 function openHistoryOverlay() {
@@ -1368,6 +1437,21 @@ function pfMonthsText(m) {
   if (r || !y) p.push(r + ' เดือน');
   return p.join(' ');
 }
+// เกณฑ์ระดับสมาชิก (ตรงกับ getTierInfo ใน GAS / เมนู "ระดับสมาชิก" ใน LINE — ถ้าแก้เกณฑ์ใน GAS ให้แก้ตารางนี้ด้วย)
+const TIER_TABLE = [
+  { label: 'Member',   emoji: '🏠',  yr: 'น้อยกว่า 1 ปี' },
+  { label: 'Silver',   emoji: '🥈',  yr: '1 – 3 ปี' },
+  { label: 'Gold',     emoji: '🥇',  yr: '3 – 5 ปี' },
+  { label: 'Platinum', emoji: '💎',  yr: '5 – 7 ปี' },
+  { label: 'Diamond',  emoji: '💠',  yr: '7 – 10 ปี' },
+  { label: 'Legend',   emoji: '👑',  yr: '10 – 15 ปี' },
+  { label: 'Founder',  emoji: '🏛️', yr: '15 ปีขึ้นไป' }
+];
+function tierTableHtml(cur) {
+  return `<details class="pf-tiers"><summary>ดูระดับสมาชิกทั้งหมด</summary><ul>` +
+    TIER_TABLE.map(t => `<li${t.label === cur ? ' class="on"' : ''}><span class="pt-e">${t.emoji}</span><span class="pt-n">${t.label}${t.label === cur ? '<em>คุณอยู่ที่นี่</em>' : ''}</span><span class="pt-y">${t.yr}</span></li>`).join('') +
+    `</ul><p>นับจากวันที่เริ่มสัญญาเช่าถึงปัจจุบัน</p></details>`;
+}
 function pfHelperName(key) { return (HELPER_META[key] && HELPER_META[key].name) || key; }
 function renderProfile(d) {
   const num = (n) => Number(n || 0).toLocaleString('th-TH');
@@ -1403,6 +1487,7 @@ function renderProfile(d) {
       <div class="pf-bar"><i style="width:${Math.max(0, Math.min(100, Number(tierObj.progress) || 0))}%"></i></div>
       <p class="pf-tier-next">${tierObj.nextLabel ? 'ระดับถัดไป ' + esc((tierObj.nextEmoji || '') + ' ' + tierObj.nextLabel).trim() + ' · อีก ' + esc(pfMonthsText(tierObj.monthsLeft)) : 'ระดับสูงสุดแล้ว'}</p>
       <small>ระดับสมาชิกนับจากระยะเวลาที่เช่า และมีผลต่อโอกาสได้ส่วนลดในกล่องสุ่ม</small>
+      ${tierTableHtml(tierObj.label)}
     </div>` : '';
   const bonus = Number(d.birthday_bonus || 0);
   const pending = Number(d.pending_boxes || 0);
@@ -1529,26 +1614,27 @@ function renderHistory(history) {
 
     const rows = h.items.map(it => {
       const meta = getTierMeta(it.tier);
-      const amountHtml = it.opened
-        ? `<span class="h-amount">฿${Number(it.amount).toLocaleString()}</span>`
-        : `<span class="h-amount is-muted">ไม่ใช้สิทธิ์</span>`;
+      const st = !it.opened ? 'skip' : (h.applied ? 'done' : 'wait');
+      const tab = st === 'wait' ? 'รอหักบิล'
+                : st === 'done' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>หักบิลแล้ว'
+                : 'ไม่ใช้สิทธิ์';
+      const main = it.opened
+        ? `<span class="cp-amt"><small>ส่วนลด</small>฿${Number(it.amount).toLocaleString()}</span>
+           <span class="cp-sub">หักจากบิลค่าเช่า</span>`
+        : `<span class="cp-amt is-muted">ไม่ได้ใช้สิทธิ์</span>
+           <span class="cp-sub">หมดอายุแล้ว</span>`;
       return `
-        <li class="h-row">
-          <span class="h-tier" style="--tier-color:${meta.color}">
-            <i class="h-dot"></i>
-            <span class="h-text">
-              <span class="h-name">${esc(meta.name)}</span>
-              ${meta.reason ? `<span class="h-reason">${esc(meta.reason)}</span>` : ''}
-            </span>
+        <li class="cp cp-${st}" style="--tier-color:${meta.color}">
+          <span class="cp-logo"><img src="assets/logo.png" alt="" loading="lazy"></span>
+          <span class="cp-body">
+            <span class="cp-name">${esc(meta.name)}</span>
+            ${main}
           </span>
-          ${amountHtml}
+          <span class="cp-tab">${tab}</span>
         </li>`;
     }).join('');
 
-    // เดือนที่ไม่ได้ใช้สิทธิ์เลยและยังไม่ตัดบิล ไม่มีส่วนลดรอหัก จึงไม่โชว์ "รอหักบิล"
-    const statusHtml = (h.applied || hasOpened)
-      ? `<span class="h-status ${h.applied ? 'applied' : ''}">${h.applied ? 'หักบิลแล้ว' : 'รอหักบิล'}</span>`
-      : '';
+    const statusHtml = '';
 
     const totalHtml = hasOpened
       ? `<div class="h-total">

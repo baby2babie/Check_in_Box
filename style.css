@@ -240,7 +240,7 @@ body.lock{ overflow:hidden; }
   transition:opacity .4s ease, transform .5s var(--ease);
 }
 .wheel-pointer{
-  position:absolute; top:1%; left:50%; transform:translateX(-50%);
+  position:absolute; top:1%; left:50%; transform:translateX(-50%); transform-origin:50% 0;
   width:0; height:0;
   border-left:10px solid transparent; border-right:10px solid transparent;
   border-top:20px solid var(--red);
@@ -882,3 +882,126 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 .pf-actions{ display:flex; margin-top:14px; }
 .pf-actions .btn{ height:46px; margin:0; font-size:14px; border-radius:14px; }
 .pf-skel{ display:block; border-radius:7px; background:linear-gradient(90deg, var(--line-2), var(--line), var(--line-2)); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
+
+/* ── ชีวิตชีวาตอนรอกดหมุน: ลูกศรชี้สะดุ้งเป็นระยะ + แสงวิ่งผ่านปุ่ม "ลุ้นรางวัล" ── */
+.app[data-state="idle"] .wheel-pointer{ animation:ptrIdle 4.2s ease-in-out 1.2s infinite; }
+@keyframes ptrIdle{
+  0%,84%,100%{ transform:translateX(-50%) rotate(0); }
+  88%{ transform:translateX(-50%) rotate(-10deg); }
+  92%{ transform:translateX(-50%) rotate(6deg); }
+  96%{ transform:translateX(-50%) rotate(-2deg); }
+}
+#startBtn{ position:relative; overflow:hidden; }
+.app[data-state="idle"] #startBtn::after{
+  content:""; position:absolute; top:0; bottom:0; left:-50%; width:34%;
+  background:linear-gradient(100deg, transparent, rgba(255,255,255,.38), transparent);
+  transform:skewX(-18deg); pointer-events:none;
+  animation:btnShine 3.8s ease-in-out 1.6s infinite;
+}
+@keyframes btnShine{ 0%,60%{ left:-50%; } 100%{ left:130%; } }
+@media (prefers-reduced-motion:reduce){
+  .app[data-state="idle"] .wheel-pointer, .app[data-state="idle"] #startBtn::after{ animation:none; }
+}
+
+
+/* ── ประวัติแบบคูปอง: โลโก้ | รายละเอียด | ป้ายสถานะ
+      รอยบากครึ่งวงกลมหัว-ท้ายตรงรอยปรุทั้ง 2 จุด + ขอบหยักซ้าย-ขวา (ทำด้วย mask ไม่พึ่งสีพื้นหลัง) ── */
+.h-list{ list-style:none; margin:0; padding:0; }
+.cp{
+  --cut:11px; --logow:100px; --tabw:100px; --sc:5px; --scp:16px;
+  position:relative; display:grid; grid-template-columns:var(--logow) 1fr var(--tabw); align-items:stretch;
+  margin-top:14px; min-height:128px; border-radius:6px;
+  filter:drop-shadow(0 2px 4px rgba(80,45,30,.22));
+  animation:cpIn .5s var(--ease) both;
+}
+.cp::before{             /* ตัวการ์ดจริง = พื้นขาวที่ถูก mask (เงาอยู่ที่ .cp) */
+  content:""; position:absolute; inset:0; z-index:0; background:#FFFFFF;
+  -webkit-mask:
+    radial-gradient(circle var(--cut) at var(--logow) 0, #0000 97%, #000),
+    radial-gradient(circle var(--cut) at var(--logow) 100%, #0000 97%, #000),
+    radial-gradient(circle var(--cut) at calc(100% - var(--tabw)) 0, #0000 97%, #000),
+    radial-gradient(circle var(--cut) at calc(100% - var(--tabw)) 100%, #0000 97%, #000),
+    radial-gradient(circle var(--sc) at 0 50%, #0000 97%, #000) 0 0/100% var(--scp) repeat-y,
+    radial-gradient(circle var(--sc) at 100% 50%, #0000 97%, #000) 0 0/100% var(--scp) repeat-y;
+  -webkit-mask-composite:source-in;
+          mask:
+    radial-gradient(circle var(--cut) at var(--logow) 0, #0000 97%, #000),
+    radial-gradient(circle var(--cut) at var(--logow) 100%, #0000 97%, #000),
+    radial-gradient(circle var(--cut) at calc(100% - var(--tabw)) 0, #0000 97%, #000),
+    radial-gradient(circle var(--cut) at calc(100% - var(--tabw)) 100%, #0000 97%, #000),
+    radial-gradient(circle var(--sc) at 0 50%, #0000 97%, #000) 0 0/100% var(--scp) repeat-y,
+    radial-gradient(circle var(--sc) at 100% 50%, #0000 97%, #000) 0 0/100% var(--scp) repeat-y;
+          mask-composite:intersect;
+}
+.cp::after{              /* รอยปรุประแนวตั้ง 2 เส้น */
+  content:""; position:absolute; top:calc(var(--cut) + 4px); bottom:calc(var(--cut) + 4px); left:0; right:0; z-index:1; pointer-events:none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(43,26,26,.28) 0 4px, transparent 4px 8px) var(--logow) 0/1.5px 100% no-repeat,
+    repeating-linear-gradient(to bottom, rgba(43,26,26,.28) 0 4px, transparent 4px 8px) calc(100% - var(--tabw)) 0/1.5px 100% no-repeat;
+}
+.h-list .cp:nth-child(2){ animation-delay:.07s; } .h-list .cp:nth-child(3){ animation-delay:.14s; } .h-list .cp:nth-child(4){ animation-delay:.21s; }
+@keyframes cpIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+.cp > *{ position:relative; z-index:1; }
+.cp-logo{ display:flex; align-items:center; justify-content:center; }
+.cp-logo img{
+  width:62px; height:62px; border-radius:50%; object-fit:cover; background:#fff;
+  box-shadow:0 0 0 2px var(--gold-light), 0 0 0 3px var(--gold);
+}
+.cp-body{ display:flex; flex-direction:column; justify-content:center; gap:3px; min-width:0; padding:14px 12px 14px 18px; }
+.cp-name{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-2); line-height:1.4; }
+.cp-name::before{ content:""; flex:none; width:7px; height:7px; border-radius:50%; background:var(--tier-color,var(--gold)); }
+.cp-amt{ font-size:30px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; color:var(--ink); }
+.cp-amt small{ font-size:14px; font-weight:500; margin-right:6px; color:var(--ink-2); }
+.cp-amt.is-muted{ font-size:17px; font-weight:500; color:var(--ink-2); }
+.cp-sub{ font-size:13px; color:var(--ink-2); line-height:1.4; }
+.cp-wait .cp-sub{ color:#B5473A; }
+.cp-tab{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  text-align:center; font-size:15px; font-weight:700; line-height:1.3; padding:0 12px 0 8px;
+  border-radius:0 6px 6px 0;
+  -webkit-mask:radial-gradient(circle var(--cut) at 0 0, #0000 97%, #000), radial-gradient(circle var(--cut) at 0 100%, #0000 97%, #000), radial-gradient(circle var(--sc) at 100% 50%, #0000 97%, #000) 0 0/100% var(--scp) repeat-y;
+  -webkit-mask-composite:source-in;
+          mask:radial-gradient(circle var(--cut) at 0 0, #0000 97%, #000), radial-gradient(circle var(--cut) at 0 100%, #0000 97%, #000), radial-gradient(circle var(--sc) at 100% 50%, #0000 97%, #000) 0 0/100% var(--scp) repeat-y;
+          mask-composite:intersect;
+}
+.cp-tab svg{ width:26px; height:26px; fill:none; stroke:var(--ok); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.cp-wait .cp-tab{ color:#fff; background:#E4624D; }
+.cp-done .cp-tab, .cp-skip .cp-tab{ color:var(--ink-2); background:#E4DCD4; font-weight:500; font-size:14px; }
+.cp-skip::before{ background:#EFE8E1; }
+.cp-skip .cp-logo img{ filter:grayscale(1); opacity:.55; }
+@media (prefers-reduced-motion:reduce){ .cp{ animation:none; } }
+
+/* พื้นหลังรายการประวัติ: เบจอุ่นเข้มกว่าคูปอง ให้การ์ดขาวลอยเด่นขึ้น */
+.history-body:has(.cp){ background:#EADFD3; }
+
+/* ตารางระดับสมาชิก (พับได้ในส่วนระดับของหน้าข้อมูลห้อง) */
+.pf-tiers{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; }
+.pf-tiers summary{ cursor:pointer; list-style:none; font-size:13px; font-weight:500; color:var(--tier-ink,var(--ink)); display:flex; align-items:center; justify-content:space-between; min-height:32px; }
+.pf-tiers summary::-webkit-details-marker{ display:none; }
+.pf-tiers summary::after{ content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg) translateY(-2px); transition:transform .2s; }
+.pf-tiers[open] summary::after{ transform:rotate(-135deg) translateY(-2px); }
+.pf-tiers ul{ list-style:none; margin:6px 0 0; padding:0; }
+.pf-tiers li{ display:grid; grid-template-columns:28px 1fr auto; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; font-size:13px; }
+.pf-tiers li.on{ background:var(--tier-soft,#f3f3f3); font-weight:600; }
+.pt-e{ font-size:17px; text-align:center; }
+.pt-n em{ font-style:normal; font-size:11px; font-weight:500; margin-left:8px; padding:1px 8px; border-radius:99px; background:var(--tier); color:#fff; }
+.pt-y{ color:var(--ink-2); font-size:12px; white-space:nowrap; }
+.pf-tiers p{ margin:6px 0 0; font-size:11px; color:var(--ink-2); }
+
+/* ลูกศรชี้ลงท้ายหน้าประวัติ: เลื่อนขึ้นลงช้าๆ (1.8 วินาที/รอบ) จางหายเมื่อเริ่มเลื่อน */
+.history-panel{ position:relative; }
+.scroll-hint{
+  position:absolute; left:0; right:0; bottom:0; height:84px; pointer-events:none;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  display:flex; align-items:flex-end; justify-content:center;
+  background:linear-gradient(to bottom, rgba(234,223,211,0), rgba(234,223,211,.92) 70%);
+  opacity:0; transition:opacity .35s ease;
+}
+.scroll-hint.show{ opacity:1; }
+.scroll-hint::before{
+  content:""; width:12px; height:12px; margin-bottom:6px;
+  border-right:2px solid var(--ink-2); border-bottom:2px solid var(--ink-2);
+  transform:rotate(45deg); animation:hintBob 1.8s ease-in-out infinite;
+}
+@keyframes hintBob{ 0%,100%{ transform:translateY(-4px) rotate(45deg); opacity:.55; } 50%{ transform:translateY(4px) rotate(45deg); opacity:1; } }
+@media (prefers-reduced-motion:reduce){ .scroll-hint::before{ animation:none; } }
