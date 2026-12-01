@@ -1405,7 +1405,14 @@ function renderProfile(d) {
       <small>ระดับสมาชิกนับจากระยะเวลาที่เช่า และมีผลต่อโอกาสได้ส่วนลดในกล่องสุ่ม</small>
     </div>` : '';
   const bonus = Number(d.birthday_bonus || 0);
+  const pending = Number(d.pending_boxes || 0);
+  const cutDays = (d.cut_days === 0 || d.cut_days > 0) ? Number(d.cut_days) : null;
+  const bdayHtml = bonus > 0
+    ? `<div class="pf-banner bday"><span>🎂</span><span><b>เดือนเกิดของห้องนี้</b> รับโบนัส ${num(bonus)} บาทในบิลรอบนี้</span></div>` : '';
+  const warnHtml = (pending > 0 && cutDays !== null && cutDays <= 5)
+    ? `<div class="pf-banner warn"><span>⏰</span><span><b>มีกล่องรอเปิด ${num(pending)} ใบ</b> ${cutDays === 0 ? 'หมดอายุวันนี้' : 'หมดอายุวันที่ ' + esc(d.cut_day) + ' (อีก ' + cutDays + ' วัน)'}<br><button type="button" class="pf-link" data-pf-close="1">ไปเปิดกล่อง ›</button></span></div>` : '';
   pfBody.innerHTML = `
+    ${bdayHtml}${warnHtml}
     <div class="pf-head">
       <div class="pf-av">${esc(d.room || currentRoomNo)}</div>
       <div class="pf-name"><b>ห้อง ${esc(d.room || currentRoomNo)}</b>${since ? `<small>${esc(since)}</small>` : ''}</div>
@@ -1440,6 +1447,8 @@ async function loadProfile() {
     document.getElementById('pfRetry').addEventListener('click', loadProfile);
   }
 }
+pfBody.addEventListener('click', (e) => { if (e.target.closest('[data-pf-close]')) closeProfile(); });
+
 function openProfile() {
   if (!currentRoomNo || pfOverlay.classList.contains('active')) return;
   pfLastFocus = document.activeElement;

@@ -859,6 +859,10 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 .pf-tier-next{ margin:0 0 4px; font-size:13px; font-weight:500; line-height:1.5; }
 .pf-tier small{ display:block; font-size:11px; line-height:1.5; color:var(--ink-2); }
 .pf-next{ margin:10px 0 0; font-size:13px; text-align:center; color:var(--ink-2); line-height:1.6; }
+.pf-banner{ display:flex; gap:8px; align-items:flex-start; border-radius:12px; padding:10px 12px; margin:0 0 10px; font-size:13px; line-height:1.5; }
+.pf-banner.bday{ background:#FFF1F2; color:#9F1239; border:1px solid #FECDD3; }
+.pf-banner.warn{ background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA; }
+.pf-link{ background:none; border:0; padding:0; margin:2px 0 0; font:inherit; font-weight:600; color:inherit; text-decoration:underline; cursor:pointer; }
 .pf-sec{ margin:16px 0 8px; font-size:13px; font-weight:600; }
 .pf-dots{ display:flex; gap:6px; }
 .pf-dot{ flex:1; text-align:center; font-size:11px; color:var(--ink-2); }
