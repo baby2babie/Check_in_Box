@@ -1230,7 +1230,7 @@ async function startRound() {
       console.error('openLootBox failed:', err);
       return { success: false, message: 'เชื่อมต่อกับระบบไม่สำเร็จ' };
     });
-    realPromise.then((res) => { setHelperHint(res, milestone); if (res && res.success && !res.already) prefetchNextHelper(); });
+    realPromise.then((res) => { setHelperHint(res, milestone); if (res && res.success) pfCache = null; if (res && res.success && !res.already) prefetchNextHelper(); });
     return withTimeout(
       realPromise,
       HARD_TIMEOUT_MS,
@@ -1598,6 +1598,15 @@ function renderProfile(d) {
     ? `<div class="pf-banner bday"><span>🎂</span><span><b>เดือนเกิดของห้องนี้</b> รับโบนัส ${num(bonus)} บาทในบิลรอบนี้</span></div>` : '';
   const warnHtml = (pending > 0 && cutDays !== null && cutDays <= 5)
     ? `<div class="pf-banner warn"><span>⏰</span><span><b>มีกล่องรอเปิด ${num(pending)} ใบ</b> ${cutDays === 0 ? 'หมดอายุวันนี้' : 'หมดอายุวันที่ ' + esc(d.cut_day) + ' (อีก ' + cutDays + ' วัน)'}<br><button type="button" class="pf-link" data-pf-close="1">ไปเปิดกล่อง ›</button></span></div>` : '';
+  // ตัวช่วยฟรีที่ยังใช้ได้ (มาจากห้องโชคดีตัวช่วย) — ไม่มี = ซ่อนทั้งหัวข้อ
+  const vous = Array.isArray(d.vouchers) ? d.vouchers : [];
+  const vouHtml = vous.length ? `
+    <h3 class="pf-sec">ตัวช่วยฟรีของฉัน</h3>
+    <ul class="pf-help pf-vou">${vous.map(v => {
+      const m = HELPER_META[v.helper];
+      return `<li><span>${m ? gradeBadge(m.g).outerHTML : ''}${esc(pfHelperName(v.helper))}</span><span>หมดอายุ ${esc(thDay(v.expires))}</span></li>`;
+    }).join('')}</ul>
+    <p class="pf-vou-note">ใช้ได้กับวงล้อส่วนลด</p>` : '';
   pfBody.innerHTML = `
     ${bdayHtml}${warnHtml}
     <div class="pf-head">
@@ -1614,6 +1623,7 @@ function renderProfile(d) {
     <h3 class="pf-sec">กล่องสุ่มรอบนี้</h3>
     <div class="pf-dots">${dots}</div>
     <p class="pf-next">${esc(nextLine)}</p>
+    ${vouHtml}
     <h3 class="pf-sec">ประวัติการเปิดกล่องรอบนี้</h3>
     ${lines.length ? `<ul class="pf-help">${lines.join('')}</ul>` : '<p class="pf-empty">ยังไม่ได้เปิดกล่องรอบนี้</p>'}
     <p class="pf-note">แต้มเช็คอินที่ไม่ได้ใช้ยังเป็นส่วนลดบิลตามปกติ กล่องที่ไม่ได้เปิดจะหมดอายุเมื่อตัดบิล</p>
