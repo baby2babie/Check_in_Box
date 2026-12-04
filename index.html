@@ -165,6 +165,12 @@
   <div class="dock">
     <p class="notice" id="instruction" aria-live="polite"></p>
     <div class="start-row" id="startRow">
+      <div class="helper-tip" id="helperTip" role="note" hidden>
+        <span>ลองตัวช่วยดู — ใช้แต้มเช็คอินเพิ่มโอกาสได้ส่วนลดสูงขึ้น</span>
+        <button type="button" class="helper-tip-x" id="helperTipX" aria-label="ปิดคำแนะนำ">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
       <button class="btn ghost respin helper" id="helperBtn" type="button"><span id="helperBtnText">ตัวช่วย</span></button>
       <button class="btn primary hide" id="startBtn" type="button">ลุ้นรางวัล</button>
     </div>
@@ -180,8 +186,14 @@
   <div class="respin-sheet" id="helperSheet" hidden>
     <div class="respin-card helper-card" role="dialog" aria-modal="true">
       <h3>เลือกตัวช่วย</h3>
-      <p class="hs-sub">ใช้แต้มเช็คอินแลกตัวช่วย · คงเหลือ <b id="hsPoints">20</b> แต้ม</p>
+      <p class="hs-sub">ใช้แต้มเช็คอินแลกตัวช่วย • มี <b id="hsPoints">20</b> แต้ม</p>
       <div class="hs-list" id="hsList"></div>
+      <details class="hs-info">
+        <summary>รู้จักตัวช่วยทั้งหมด</summary>
+        <div class="hs-info-head"><span>เกรด</span><span>ตัวช่วย</span><span>คำอธิบาย</span></div>
+        <ul class="hs-info-list" id="hsInfoList"></ul>
+        <p class="hs-grade-note">เกรดสูง = ตัวช่วยแรงกว่า เจอยากกว่า และแลกแพงกว่า</p>
+      </details>
       <p class="hs-note">หักแต้มเมื่อกดหมุน · เลือกได้ 1 ตัวต่อกล่อง · แต้มที่ไม่ได้ใช้ยังเป็นส่วนลดบิลตามปกติ</p>
       <div class="respin-row">
         <button type="button" class="respin-no" id="hsNo">ไม่ใช้ตัวช่วย</button>
