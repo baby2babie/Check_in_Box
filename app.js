@@ -286,15 +286,21 @@ function renderStateUI() {
 // ============================================================
 // g = เกรดตัวช่วย (S สูงสุด · A+ · A · B+ · B · C) เรียงตามส่วนลดที่เพิ่มเฉลี่ย โดยตัวเกรดสูงตั้งให้เจอน้อยกว่าและแลกแพงกว่า (น้ำหนัก/ราคาใน helper_config)  '?' = MYSTERY (สุ่มข้ามเกรด)
 const HELPER_META = {
-  boost: { name: 'BOOSTER', g: 'C', short: 'BOOSTER', desc: 'โอกาสได้ส่วนลดสูงขึ้นกว่าปกติ' },
-  floor: { name: 'SAFE+', g: 'B',   short: 'SAFE+',   desc: 'รอบนี้จะไม่ได้ส่วนลดต่ำสุดของกล่องแน่นอน' },
-  up:    { name: 'UPGRADE', g: 'A+', short: 'UPGRADE', desc: 'ลุ้นด้วยรางวัลของกล่องระดับถัดไป' },
-  two:   { name: 'TWIN', g: 'B+',   short: 'TWIN',    desc: 'ระบบหมุนให้ 2 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
-  triple:{ name: 'TRIPLE', g: 'S',  short: 'TRIPLE',  desc: 'ระบบหมุนให้ 3 ครั้ง เลือก 1 ส่วนลดที่ดีสุด' },
-  magnet:{ name: 'MAGNET', g: 'A',  short: 'MAGNET',  desc: 'ดึงโอกาสไปที่ส่วนลดสูงสุดของกล่อง' },
-  vip:   { name: 'LEGEND TOUCH', g: 'A', short: 'LEGEND', desc: 'ลุ้นด้วยสิทธิ์ระดับ Legend 1 รอบ' },
-  comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'ถ้าได้ส่วนลดต่ำสุด ระบบสุ่มใหม่ให้อีก 1 ครั้ง' },
-  mystery:  { name: 'MYSTERY', g: '?',  short: 'MYSTERY',  desc: 'สุ่มตัวช่วยเกรด S, A, B, C อัตโนมัติ 1 ตัว' }
+  boost: { name: 'BOOSTER', g: 'C', short: 'BOOSTER', desc: 'เพิ่มโอกาสได้ส่วนลดสูงขึ้นเล็กน้อย' },
+  floor: { name: 'SAFE+', g: 'B',   short: 'SAFE+',   desc: 'กันไม่ให้ได้ส่วนลดต่ำสุดของกล่อง' },
+  up:    { name: 'UPGRADE', g: 'A+', short: 'UPGRADE', desc: 'ลุ้นรางวัลของกล่องระดับถัดไป ซึ่งให้ส่วนลดมากกว่า' },
+  two:   { name: 'TWIN', g: 'B+',   short: 'TWIN',    desc: 'หมุนให้ 2 ครั้ง ได้ส่วนลดครั้งที่ดีกว่า' },
+  triple:{ name: 'TRIPLE', g: 'S',  short: 'TRIPLE',  desc: 'หมุนให้ 3 ครั้ง ได้ส่วนลดครั้งที่ดีที่สุด' },
+  magnet:{ name: 'MAGNET', g: 'A',  short: 'MAGNET',  desc: 'เพิ่มโอกาสได้ส่วนลดก้อนใหญ่ของกล่องมากขึ้น' },
+  vip:   { name: 'LEGEND TOUCH', g: 'A', short: 'LEGEND', desc: 'ลุ้นด้วยโอกาสของสมาชิกระดับ Legend 1 รอบ' },
+  comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'ถ้าได้ส่วนลดต่ำสุด ได้หมุนใหม่อีก 1 ครั้ง' },
+  safe2: { name: 'SAFE++', g: 'S', short: 'SAFE++', desc: 'กันไม่ให้ได้ส่วนลดต่ำสุด 2 ระดับล่างของกล่อง' },
+  crown: { name: 'CROWN TOUCH', g: 'A+', short: 'CROWN', desc: 'ดันส่วนลดที่ได้ขึ้นอีก 1 ระดับของกล่อง' },
+  wind:  { name: 'SECOND WIND', g: 'A', short: 'SECOND WIND', desc: 'ถ้าได้ส่วนลดต่ำกว่าค่ากลางของกล่อง ดันขึ้นมาเท่าค่ากลาง' },
+  allin: { name: 'ALL-IN', g: 'B', short: 'ALL-IN', desc: 'วัดใจ 50/50 ได้ส่วนลดต่ำสุดหรือสูงสุดของกล่อง' },
+  royal: { name: 'ROYAL DRAW', g: 'SS', short: 'ROYAL', desc: 'ลุ้น 30% ได้ส่วนลดสูงสุดของกล่อง ถ้าไม่ได้ ก็ไม่ต่ำกว่าค่ากลางของกล่อง' },
+  lift:  { name: 'LIFT', g: 'C+', short: 'LIFT', desc: 'ถ้าได้ส่วนลด 2 ระดับล่างของกล่อง ดันขึ้น 1 ระดับ' },
+  mystery:  { name: 'MYSTERY', g: '?',  short: 'MYSTERY',  desc: 'สุ่มตัวช่วยให้เอง 1 ตัว (เกรด C ถึง S)' }
 };
 const MYST_NAME = { boost: 'BOOSTER', floor: 'SAFE+', up: 'UPGRADE', two: 'TWIN', triple: 'TRIPLE', magnet: 'MAGNET', comeback: 'COMEBACK' };
 let helperData = null;       // { token, points, options:[{key,price,affordable}] }
@@ -478,7 +484,7 @@ function gradeBadge(g) {
 (function fillHelperInfo() {
   const ul = document.getElementById('hsInfoList');
   if (!ul) return;
-  const GR_ORDER = ['S', 'A+', 'A', 'B+', 'B', 'C', '?'];   // เรียงตารางตามเกรด
+  const GR_ORDER = ['SS', 'S', 'A+', 'A', 'B+', 'B', 'C+', 'C', '?'];   // เรียงตารางตามเกรด
   Object.keys(HELPER_META).sort((x, y) => GR_ORDER.indexOf(HELPER_META[x].g) - GR_ORDER.indexOf(HELPER_META[y].g)).forEach((k) => {
     const li = document.createElement('li');
     li.appendChild(gradeBadge(HELPER_META[k].g));

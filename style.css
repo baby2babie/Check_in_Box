@@ -1077,11 +1077,15 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 
 /* ป้ายเกรดตัวช่วย: S ทอง · A ม่วง · B ฟ้า · C เทา · ? รุ้ง (MYSTERY) */
 .gr{ display:inline-grid; place-items:center; flex:none; font-style:normal; font-weight:700; line-height:1; color:#fff; }
+.gr-SS{ background:linear-gradient(145deg,#FF7A59,#C2185B 55%,#6A1B9A); color:#fff; box-shadow:inset 0 0 0 2px #FFD35A; }
+.hs-opt .hs-name .gr.gr-SS{ font-size:11px; letter-spacing:-.4px; }
+.hs-info-list li .gr.gr-SS{ font-size:13px; letter-spacing:-.4px; }
 .gr-S{ background:linear-gradient(145deg,#FFD35A,#E39A00); color:#4A2E00; }
 .gr-A{ background:linear-gradient(145deg,#9A6CF0,#6A3CC8); }
 .gr-B{ background:linear-gradient(145deg,#4C9BEA,#2468C4); }
 .gr-C{ background:linear-gradient(145deg,#A9B5B1,#7C8A86); }
 .gr-Ap{ background:linear-gradient(145deg,#9A6CF0,#6A3CC8); box-shadow:inset 0 0 0 2px #FFD35A; }
+.gr-Cp{ background:linear-gradient(145deg,#A9B5B1,#7C8A86); box-shadow:inset 0 0 0 2px #E3EAE7; }
 .gr-Bp{ background:linear-gradient(145deg,#4C9BEA,#2468C4); box-shadow:inset 0 0 0 2px #BFE0FF; }
 .hs-opt .hs-name .gr.gr-plus{ font-size:10px; letter-spacing:-.3px; }
 .hs-info-list li .gr.gr-plus{ font-size:12px; letter-spacing:-.3px; }
@@ -1090,7 +1094,8 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 .hs-opt .hs-name{ display:flex; align-items:center; gap:7px; }
 .hs-opt .hs-name .gr{ width:20px; height:20px; border-radius:6px; font-size:12px; }
 .hs-info-list li .gr{ width:26px; height:26px; border-radius:8px; font-size:14px; }
-.helper-card .hs-grade-note{ margin:8px 0 2px; font-size:12px; line-height:1.5; color:#9A8A8A; text-align:center; }
+.helper-card .hs-grade-note{ margin:10px 0 2px; font-size:12px; line-height:1.65; color:#8A7A7A; text-align:left; }
+.helper-card .hs-grade-note b{ color:#5B4A4A; font-weight:600; }
 
 /* คูปองตัวช่วยฟรี (ห้องโชคดีตัวช่วย): การ์ดทองอ่อน + ราคา "ฟรี" สีเขียว + บรรทัดวันหมดอายุ */
 .hs-opt.vou{ border-color:#E8B94A; background:linear-gradient(135deg,#FFF9E8,#FFF1CC); }
