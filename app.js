@@ -289,11 +289,11 @@ const HELPER_META = {
   boost: { name: 'BOOSTER', g: 'C', short: 'BOOSTER', desc: 'เพิ่มโอกาสได้ส่วนลดสูงขึ้นเล็กน้อย' },
   floor: { name: 'SAFE+', g: 'B',   short: 'SAFE+',   desc: 'กันไม่ให้ได้ส่วนลดต่ำสุดของกล่อง' },
   up:    { name: 'UPGRADE', g: 'A+', short: 'UPGRADE', desc: 'ลุ้นรางวัลของกล่องระดับถัดไป ซึ่งให้ส่วนลดมากกว่า' },
-  two:   { name: 'TWIN', g: 'B+',   short: 'TWIN',    desc: 'หมุนให้ 2 ครั้ง ได้ส่วนลดครั้งที่ดีกว่า' },
-  triple:{ name: 'TRIPLE', g: 'S',  short: 'TRIPLE',  desc: 'หมุนให้ 3 ครั้ง ได้ส่วนลดครั้งที่ดีที่สุด' },
+  two:   { name: 'TWIN', g: 'B+',   short: 'TWIN',    desc: 'ระบบสุ่มให้ 2 ครั้ง แล้วเลือกส่วนลดที่ดีกว่าให้' },
+  triple:{ name: 'TRIPLE', g: 'S',  short: 'TRIPLE',  desc: 'ระบบสุ่มให้ 3 ครั้ง แล้วเลือกส่วนลดที่ดีที่สุดให้' },
   magnet:{ name: 'MAGNET', g: 'A',  short: 'MAGNET',  desc: 'เพิ่มโอกาสได้ส่วนลดก้อนใหญ่ของกล่องมากขึ้น' },
-  vip:   { name: 'LEGEND TOUCH', g: 'A', short: 'LEGEND', desc: 'ลุ้นด้วยโอกาสของสมาชิกระดับ Legend 1 รอบ' },
-  comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'ถ้าได้ส่วนลดต่ำสุด ได้หมุนใหม่อีก 1 ครั้ง' },
+  vip:   { name: 'LEGEND TOUCH', g: 'A', short: 'LEGEND', desc: 'ระบบสุ่มให้ 1 ครั้ง ด้วยโอกาสของสมาชิกระดับ Legend' },
+  comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'ถ้าสุ่มได้ส่วนลดต่ำสุด ระบบสุ่มให้ใหม่อีก 1 ครั้งเอง' },
   safe2: { name: 'SAFE++', g: 'S', short: 'SAFE++', desc: 'กันไม่ให้ได้ส่วนลดต่ำสุด 2 ระดับล่างของกล่อง' },
   crown: { name: 'CROWN TOUCH', g: 'A+', short: 'CROWN', desc: 'ดันส่วนลดที่ได้ขึ้นอีก 1 ระดับของกล่อง' },
   wind:  { name: 'SECOND WIND', g: 'A', short: 'SECOND WIND', desc: 'ถ้าได้ส่วนลดต่ำกว่าค่ากลางของกล่อง ดันขึ้นมาเท่าค่ากลาง' },
@@ -1607,10 +1607,10 @@ function renderProfile(d) {
   // ตัวช่วยฟรีที่ยังใช้ได้ (มาจากห้องโชคดีตัวช่วย) — ไม่มี = ซ่อนทั้งหัวข้อ
   const vous = Array.isArray(d.vouchers) ? d.vouchers : [];
   const vouHtml = vous.length ? `
-    <h3 class="pf-sec">ตัวช่วยฟรีของฉัน</h3>
+    <h3 class="pf-sec s-vou">ตัวช่วยฟรีของฉัน</h3>
     <ul class="pf-help pf-vou">${vous.map(v => {
       const m = HELPER_META[v.helper];
-      return `<li><span>${m ? gradeBadge(m.g).outerHTML : ''}${esc(pfHelperName(v.helper))}</span><span>หมดอายุ ${esc(thDay(v.expires))}</span></li>`;
+      return `<li><div class="pf-vou-main"><span>${m ? gradeBadge(m.g).outerHTML : ''}${esc(pfHelperName(v.helper))}</span>${m && m.desc ? `<small>${esc(m.desc)}</small>` : ''}</div><span>หมดอายุ ${esc(thDay(v.expires))}</span></li>`;
     }).join('')}</ul>
     <p class="pf-vou-note">ใช้ได้กับวงล้อส่วนลด</p>` : '';
   pfBody.innerHTML = `
@@ -1626,11 +1626,11 @@ function renderProfile(d) {
       <em>จากกล่อง ${num(d.box_discount)} + แต้มเช็คอินคงเหลือ ${num(d.points)}${bonus > 0 ? ' + โบนัสวันเกิด ' + num(bonus) : ''}</em>
     </div>
     ${tierHtml}
-    <h3 class="pf-sec">กล่องสุ่มรอบนี้</h3>
+    <h3 class="pf-sec s-box">กล่องสุ่มรอบนี้</h3>
     <div class="pf-dots">${dots}</div>
     <p class="pf-next">${esc(nextLine)}</p>
     ${vouHtml}
-    <h3 class="pf-sec">ประวัติการเปิดกล่องรอบนี้</h3>
+    <h3 class="pf-sec s-his">ประวัติการเปิดกล่องรอบนี้</h3>
     ${lines.length ? `<ul class="pf-help">${lines.join('')}</ul>` : '<p class="pf-empty">ยังไม่ได้เปิดกล่องรอบนี้</p>'}
     <p class="pf-note">แต้มเช็คอินที่ไม่ได้ใช้ยังเป็นส่วนลดบิลตามปกติ กล่องที่ไม่ได้เปิดจะหมดอายุเมื่อตัดบิล</p>
     <div class="pf-actions"><button type="button" class="btn ghost" id="pfHistory">ดูประวัติการลุ้น</button></div>`;
