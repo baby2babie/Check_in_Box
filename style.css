@@ -80,7 +80,7 @@ body.lock{ overflow:hidden; }
   width:100%; max-width:440px; margin:0 auto;
   min-height:100vh; min-height:100dvh;
   display:flex; flex-direction:column;
-  padding:max(20px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
+  padding:max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
 }
 
 /* ── top bar ── */
@@ -94,7 +94,7 @@ body.lock{ overflow:hidden; }
 
 .pill-btn{
   display:inline-flex; align-items:center; gap:8px;
-  height:44px; padding:0 18px;
+  height:44px; width:44px; padding:0; justify-content:center;
   border:1px solid var(--line); border-radius:999px;
   background:transparent; font-size:14px; cursor:pointer;
   opacity:0; pointer-events:none;                      /* โผล่เมื่อรู้ห้องแล้ว (.show) */
@@ -782,7 +782,9 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 .start-row .btn.primary{ flex:1 1 0; width:auto; margin:0; height:58px; display:flex; align-items:center; justify-content:center; }
 .start-row .btn.primary.hide{ display:none; }   /* ต้องมี: กฎด้านบนเฉพาะเจาะจงกว่า .btn.hide จึงทำให้ปุ่มไม่ซ่อน */
 .start-row:has(.btn.primary.hide){ display:none; }
-.start-row .btn.ghost.respin.helper{ flex:0 0 auto; min-width:118px; padding:0 16px; }
+.start-row .btn.primary{ min-width:112px; }   /* ชื่อตัวช่วยยาว (JACKPOT, SECOND WIND) ต้องไม่บีบปุ่มลุ้นรางวัลจนข้อความตก */
+.start-row .btn.ghost.respin.helper{ flex:0 1 auto; min-width:118px; max-width:calc(100% - 122px); padding:0 12px; white-space:nowrap; }
+#helperBtnText{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .start-row .btn.ghost.respin.helper::before{
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M12 2l2.2 6.3L20.5 10l-6.3 1.7L12 18l-2.2-6.3L3.5 10l6.3-1.7z'/%3E%3Cpath d='M19 15l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z'/%3E%3C/svg%3E") center/contain no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M12 2l2.2 6.3L20.5 10l-6.3 1.7L12 18l-2.2-6.3L3.5 10l6.3-1.7z'/%3E%3Cpath d='M19 15l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z'/%3E%3C/svg%3E") center/contain no-repeat;
@@ -810,7 +812,9 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 /* ============================================================
    ป้ายระดับสมาชิก (แตะเพื่อดูโปรไฟล์ย่อ) + PROFILE SHEET
    ============================================================ */
-.pillrow{ margin-top:10px; min-height:0; }
+.pillrow{ margin:0; min-width:0; flex:1 1 auto; }
+.pillrow .room-pill{ overflow:hidden; text-overflow:ellipsis; }
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .room-pill{
   display:inline-flex; align-items:center; gap:7px; max-width:100%;
   padding:5px 11px 5px 10px; border-radius:999px; white-space:nowrap;
@@ -1090,6 +1094,9 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 
 /* ป้ายเกรดตัวช่วย: S ทอง · A ม่วง · B ฟ้า · C เทา · ? รุ้ง (MYSTERY) */
 .gr{ display:inline-grid; place-items:center; flex:none; font-style:normal; font-weight:700; line-height:1; color:#fff; }
+.gr-SSS{ background:linear-gradient(135deg,#1B1B1B,#4A148C 45%,#C2185B); color:#FFE9A8; box-shadow:inset 0 0 0 2px #FFD35A, 0 0 0 2px rgba(255,211,90,.45); }
+.hs-opt .hs-name .gr.gr-SSS{ font-size:10px; letter-spacing:-.5px; }
+.hs-info-list li .gr.gr-SSS{ font-size:12px; letter-spacing:-.5px; }
 .gr-SS{ background:linear-gradient(145deg,#FF7A59,#C2185B 55%,#6A1B9A); color:#fff; box-shadow:inset 0 0 0 2px #FFD35A; }
 .hs-opt .hs-name .gr.gr-SS{ font-size:11px; letter-spacing:-.4px; }
 .hs-info-list li .gr.gr-SS{ font-size:13px; letter-spacing:-.4px; }
@@ -1115,3 +1122,6 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 .hs-opt.vou .hs-price{ color:#1F8A4C; }
 .hs-opt.vou.sel{ border-color:#B3121F; box-shadow:0 0 0 1px #B3121F inset; background:linear-gradient(135deg,#FFF9E8,#FFF1CC); }
 .hs-opt .hs-exp{ display:block; margin-top:2px; font-size:11.5px; line-height:1.4; color:#B45309; font-weight:600; }
+
+/* ลำโพงตอนเปิดเพลง: สีเข้มของระดับสมาชิกจมหายบนพื้นธีมเทศกาลสีเข้ม → ใช้สีสว่างแทน */
+html[data-fest="loykrathong"] #btn-music[aria-pressed="true"], html[data-fest="christmas"] #btn-music[aria-pressed="true"]{ color:#FFF3C9; }

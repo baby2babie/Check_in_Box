@@ -296,9 +296,15 @@ const HELPER_META = {
   comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'ถ้าสุ่มได้ส่วนลดต่ำสุด ระบบสุ่มให้ใหม่อีก 1 ครั้งเอง' },
   safe2: { name: 'SAFE++', g: 'S', short: 'SAFE++', desc: 'กันไม่ให้ได้ส่วนลดต่ำสุด 2 ระดับล่างของกล่อง' },
   crown: { name: 'CROWN TOUCH', g: 'A+', short: 'CROWN', desc: 'ดันส่วนลดที่ได้ขึ้นอีก 1 ระดับของกล่อง' },
-  wind:  { name: 'SECOND WIND', g: 'A', short: 'SECOND WIND', desc: 'ถ้าได้ส่วนลดต่ำกว่าค่ากลางของกล่อง ดันขึ้นมาเท่าค่ากลาง' },
-  allin: { name: 'ALL-IN', g: 'B', short: 'ALL-IN', desc: 'วัดใจ 50/50 ได้ส่วนลดต่ำสุดหรือสูงสุดของกล่อง' },
+  wind:  { name: 'SECOND WIND', g: 'A', short: 'WIND', desc: 'ถ้าได้ส่วนลดต่ำกว่าค่ากลางของกล่อง ดันขึ้นมาเท่าค่ากลาง' },
+  allin: { name: 'ALL-IN', g: 'B+', short: 'ALL-IN', desc: 'วัดใจ 50/50 ได้ส่วนลดต่ำสุดหรือสูงสุดของกล่อง' },
+  x2:    { name: 'X2', g: 'SSS', short: 'X2', desc: 'คูณส่วนลดที่ได้เป็น 2 เท่า' },
   royal: { name: 'ROYAL DRAW', g: 'SS', short: 'ROYAL', desc: 'ลุ้น 30% ได้ส่วนลดสูงสุดของกล่อง ถ้าไม่ได้ ก็ไม่ต่ำกว่าค่ากลางของกล่อง' },
+  flip:  { name: 'FLIP X2', g: 'SS', short: 'FLIP X2', desc: 'ลุ้น 50% ได้ส่วนลดคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
+  slot:  { name: 'SLOT 777', g: 'SS', short: 'SLOT 777', desc: 'ระบบสุ่มให้ 3 ครั้ง เลือกส่วนลดที่ดีที่สุด ถ้าออกเท่ากันทั้ง 3 ได้ก้อนสูงสุดคูณ 2' },
+  jackshot: { name: 'JACKPOT SHOT', g: 'A+', short: 'JACKPOT', desc: 'ลุ้น 10% ได้ก้อนสูงสุดของกล่องคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
+  reverse: { name: 'REVERSE', g: 'A+', short: 'REVERSE', desc: 'กลับด้านโอกาสของกล่อง ก้อนใหญ่ออกง่าย ก้อนเล็กออกยาก' },
+  warp:  { name: 'WARP', g: 'A+', short: 'WARP', desc: 'ระบบสุ่มกระโดดไปใช้รางวัลของกล่องที่เท่ากับหรือสูงกว่าให้' },
   lift:  { name: 'LIFT', g: 'C+', short: 'LIFT', desc: 'ถ้าได้ส่วนลด 2 ระดับล่างของกล่อง ดันขึ้น 1 ระดับ' },
   mystery:  { name: 'MYSTERY', g: '?',  short: 'MYSTERY',  desc: 'สุ่มตัวช่วยให้เอง 1 ตัว (เกรด C ถึง S)' }
 };
@@ -406,6 +412,25 @@ function setHelperHint(res, fromMilestone) {
   } else if (res.helper_used === 'up') {
     const n = NEXT_BOX[fromMilestone];
     if (n) pendingHint = `UPGRADE ลุ้นด้วยรางวัลของกล่อง ${n} วัน`;
+  } else if (res.helper_used === 'x2' && res.draws) {
+    pendingHint = `X2 วงล้อได้ ${Number(res.draws)} บาท คูณ 2 เป็น ${amt} บาท`;
+  } else if (res.helper_used === 'flip' && res.draws) {
+    const base = Number(res.draws);
+    pendingHint = amt > base ? `FLIP X2 ลุ้นได้! วงล้อได้ ${base} บาท คูณ 2 เป็น ${amt} บาท` : `FLIP X2 รอบนี้ไม่ได้คูณ ได้ ${amt} บาทตามปกติ`;
+  } else if (res.helper_used === 'jackshot' && res.draws) {
+    const base = Number(res.draws);
+    pendingHint = amt > base ? `JACKPOT SHOT โดน! ก้อนสูงสุด ${base} บาท คูณ 2 เป็น ${amt} บาท` : `JACKPOT SHOT รอบนี้ไม่โดน ได้ ${amt} บาทตามปกติ`;
+  } else if (res.helper_used === 'slot' && res.draws) {
+    const cut = String(res.draws).indexOf('|');
+    const p = String(res.draws).slice(0, cut < 0 ? undefined : cut).split(',').map(Number);
+    const land = cut < 0 ? amt : Number(String(res.draws).slice(cut + 1));
+    if (p.length === 3 && amt > land) pendingHint = `SLOT 777 ออก ${p[0]} ทั้ง 3 ช่อง! ได้ก้อนสูงสุด ${land} บาท คูณ 2 เป็น ${amt} บาท`;
+    else if (p.length === 3) pendingHint = `SLOT 777 ได้ ${p.join(' กับ ')} บาท เลือก ${amt} บาท`;
+  } else if (res.helper_used === 'reverse') {
+    pendingHint = `REVERSE กลับด้านโอกาสของกล่องแล้ว ได้ ${amt} บาท`;
+  } else if (res.helper_used === 'warp' && /^from \d+$/.test(String(res.draws || ''))) {
+    const n = String(res.draws).slice(5);
+    pendingHint = String(n) === String(fromMilestone) ? `WARP สุ่มแล้วยังอยู่กล่อง ${n} วัน` : `WARP กระโดดไปใช้รางวัลของกล่อง ${n} วัน`;
   } else if (res.helper_used === 'vip') {
     pendingHint = 'LEGEND TOUCH ลุ้นด้วยสิทธิ์ระดับ Legend';
   } else if (res.helper_used === 'comeback') {
@@ -484,7 +509,7 @@ function gradeBadge(g) {
 (function fillHelperInfo() {
   const ul = document.getElementById('hsInfoList');
   if (!ul) return;
-  const GR_ORDER = ['SS', 'S', 'A+', 'A', 'B+', 'B', 'C+', 'C', '?'];   // เรียงตารางตามเกรด
+  const GR_ORDER = ['SSS', 'SS', 'S', 'A+', 'A', 'B+', 'B', 'C+', 'C', '?'];   // เรียงตารางตามเกรด
   Object.keys(HELPER_META).sort((x, y) => GR_ORDER.indexOf(HELPER_META[x].g) - GR_ORDER.indexOf(HELPER_META[y].g)).forEach((k) => {
     const li = document.createElement('li');
     li.appendChild(gradeBadge(HELPER_META[k].g));
@@ -1095,7 +1120,9 @@ async function playRound(milestone, requestOpen, spinText, respinToken) {
     ? callGAS('respinInfo', { token: respinToken }, 8000).catch(() => null)
     : null;
   setPhase(2);
-  await landOnAmount(amount);
+  // X2 / FLIP X2 / JACKPOT SHOT / SLOT 777: วงล้อหยุดที่ช่องเดิม (ค่าก่อนคูณอยู่ท้าย draws) แต่ตั๋วโชว์ตัวเลขหลังคูณ
+  const landBase = ['x2', 'flip', 'jackshot', 'slot'].includes(result.helper_used) ? Number(String(result.draws || '').split('|').pop()) : 0;
+  await landOnAmount(landBase > 0 ? landBase : amount);
 
   await wait(500); // ให้วงล้อนิ่งสนิทและเห็นช่องที่หยุดสักครู่ แล้วขึ้นตั๋วเลย (ตัดแฟลชหน้าจอออกแล้ว)
 
