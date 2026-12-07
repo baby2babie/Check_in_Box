@@ -153,6 +153,7 @@ const respinBtn     = document.getElementById('respinBtn');
 const respinSheet   = document.getElementById('respinSheet');
 const claimRow      = document.getElementById('claimRow');
 const cabRoomBadge  = document.getElementById('cabRoomBadge');
+const emptyCard     = document.getElementById('emptyCard');
 const screenFlash   = document.getElementById('screenFlash');
 const confettiLayer = document.getElementById('confettiLayer');
 const toastEl       = document.getElementById('toast');
@@ -268,6 +269,7 @@ function renderStateUI() {
   setPhase(0);
   if (stock.length > 0) {
     setState('idle');
+    hideEmptyCard();
     setTitle('พร้อมลุ้นรางวัลแล้ว');
     setHint(couponSummary(stock[0]));
     buildIdlePreview();
@@ -276,6 +278,7 @@ function renderStateUI() {
     setTitle('ขณะนี้ไม่มีสิทธิ์ลุ้นรางวัล');
     setHint('สิทธิ์ใหม่จะปรากฏเมื่อเช็คอินครบตามเกณฑ์ หรือชำระบิลตรงเวลา');
     showEmptySlots();
+    loadEmptyCard();
   }
 }
 
@@ -1587,6 +1590,61 @@ function tierTableHtml(cur) {
     TIER_TABLE.map(t => `<li${t.label === cur ? ' class="on"' : ''}><span class="pt-e">${t.emoji}</span><span class="pt-n">${t.label}${t.label === cur ? '<em>คุณอยู่ที่นี่</em>' : ''}</span><span class="pt-y">${t.yr}</span></li>`).join('') +
     `</ul><p>นับจากวันที่เริ่มสัญญาเช่าถึงปัจจุบัน</p></details>`;
 }
+
+// ── การ์ดความคืบหน้าตอนไม่มีกล่องให้กด (ข้อมูลชุดเดียวกับหน้าโปรไฟล์) ──
+function renderEmptyCard(d) {
+  const num = (n) => Number(n || 0).toLocaleString('th-TH');
+  const boxMap = {};
+  (d.boxes || []).forEach(b => { boxMap[String(b.tier)] = b; });
+  const streak = Math.max(0, Number(d.streak || 0));
+  const nextBox = [7, 14, 21, 28].find(t => !boxMap[String(t)]);
+  const nodes = [7, 14, 21, 28].map(t => {
+    const b = boxMap[String(t)];
+    if (b && b.opened) return `<div class="ec-node done"><i>✓</i>${t} วัน</div>`;
+    return `<div class="ec-node${t === nextBox ? ' next' : ''}"><i>${t}</i>${t} วัน</div>`;
+  }).join('');
+  const x = streak >= 7 ? 12.5 + Math.min(streak - 7, 21) / 21 * 75 : streak / 7 * 12.5;   // 7/14/21/28 วัน = กึ่งกลางช่อง 1-4
+  const fillW = Math.max(0, Math.min(75, x - 12.5));
+  const nextLine = nextBox
+    ? (nextBox - streak > 0 ? `เช็คอินอีก <b>${nextBox - streak} วัน</b> ได้กล่อง ${nextBox} วัน` : `เช็คอินวันนี้เพื่อรับกล่อง <b>${nextBox} วัน</b>`)
+    : 'ได้ครบทุกกล่องแล้วรอบนี้';
+  const bonus = Number(d.birthday_bonus || 0);
+  emptyCard.innerHTML = `
+    <div class="ec-label">เช็คอินต่อเนื่อง</div>
+    <div class="ec-streak">${num(streak)}<span>วัน</span></div>
+    <div class="ec-track"><div class="ec-fill" style="width:${fillW}%"></div>${nodes}</div>
+    <p class="ec-next">${nextLine}</p>
+    <div class="ec-total">
+      <small>ส่วนลดสะสมรอบนี้</small>
+      <strong>${num(d.total_discount)}<span>บาท</span></strong>
+      <em>จากกล่อง ${num(d.box_discount)} + แต้มเช็คอิน ${num(d.points)}${bonus > 0 ? ' + โบนัสวันเกิด ' + num(bonus) : ''}</em>
+    </div>
+    <div class="ec-more">แตะดูข้อมูลห้อง ›</div>`;
+  emptyCard.hidden = false;
+  revealCard.classList.add('has-card');
+  requestAnimationFrame(() => emptyCard.classList.add('show'));
+}
+function hideEmptyCard() {
+  emptyCard.classList.remove('show');
+  revealCard.classList.remove('has-card');
+}
+async function loadEmptyCard() {
+  if (!currentRoomNo) return;
+  try {
+    let data = null;
+    if (pfCache && pfCache.room === currentRoomNo && Date.now() - pfCache.ts < PF_CACHE_MS) data = pfCache.data;
+    else {
+      const res = await callGAS('profileInfo', { roomNo: currentRoomNo });
+      if (!res || !res.success || !res.profile) throw new Error('load');
+      pfCache = { room: currentRoomNo, ts: Date.now(), data: res.profile };
+      data = res.profile;
+    }
+    if (revealCard.dataset.state === 'empty') renderEmptyCard(data);   // โหลดมาถึงตอนยังว่างอยู่เท่านั้น
+  } catch (e) { /* โหลดไม่ได้ = ใช้หน้าเดิม (วงล้อจาง) */ }
+}
+emptyCard.addEventListener('click', openProfile);
+emptyCard.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProfile(); } });
+
 function pfHelperName(key) { return (HELPER_META[key] && HELPER_META[key].name) || key; }
 function renderProfile(d) {
   const num = (n) => Number(n || 0).toLocaleString('th-TH');

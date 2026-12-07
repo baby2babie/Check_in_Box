@@ -1125,3 +1125,47 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 
 /* ลำโพงตอนเปิดเพลง: สีเข้มของระดับสมาชิกจมหายบนพื้นธีมเทศกาลสีเข้ม → ใช้สีสว่างแทน */
 html[data-fest="loykrathong"] #btn-music[aria-pressed="true"], html[data-fest="christmas"] #btn-music[aria-pressed="true"]{ color:#FFF3C9; }
+
+/* ============================================================
+   EMPTY CARD — ไม่มีกล่องให้กด: ข้อมูลความคืบหน้าลอยทับวงล้อที่จาง 20% (ไม่มีพื้นการ์ด)
+   สีตามธีม: ธีมสว่าง = ตัวอักษรเข้ม · คริสต์มาส/ลอยกระทง (พื้นเข้ม) = ตัวอักษรสว่าง
+   ============================================================ */
+.empty-card{
+  --ec-main:#C2182B; --ec-text:#2B1A1A; --ec-sub:#6B4A44; --ec-ring:#BFA97A; --ec-next:#C2182B; --ec-total:#14753F; --ec-line:rgba(43,26,26,.18);
+  --ec-shadow:0 1px 5px rgba(255,255,255,.85), 0 0 12px rgba(255,255,255,.6);
+  position:absolute; top:4%; left:5%; right:5%; min-height:92%; z-index:4;
+  display:flex; flex-direction:column; justify-content:center; gap:7px;
+  padding:8px; text-align:center; cursor:pointer; color:var(--ec-text); text-shadow:var(--ec-shadow);
+  opacity:0; transform:scale(.97); pointer-events:none; transition:opacity .4s ease, transform .4s var(--ease);
+}
+html[data-fest="christmas"] .empty-card, html[data-fest="loykrathong"] .empty-card{
+  --ec-main:#FFD76A; --ec-text:#FFFFFF; --ec-sub:#E3F1E8; --ec-ring:rgba(255,255,255,.75); --ec-next:#FF9E8F; --ec-total:#FFE9A8; --ec-line:rgba(255,255,255,.35);
+  --ec-shadow:0 1px 6px rgba(0,0,0,.65), 0 0 14px rgba(0,0,0,.45);
+}
+.empty-card[hidden]{ display:none; }
+.app[data-state="empty"] .empty-card.show{ opacity:1; transform:none; pointer-events:auto; }
+.empty-card .ec-label{ font-size:13px; font-weight:500; color:var(--ec-sub); letter-spacing:.02em; }
+.empty-card .ec-streak{ font-size:56px; font-weight:700; line-height:1.02; color:var(--ec-main); font-variant-numeric:tabular-nums; }
+.empty-card .ec-streak span{ font-size:18px; font-weight:600; margin-left:5px; color:var(--ec-text); }
+.ec-track{ position:relative; display:grid; grid-template-columns:repeat(4,1fr); margin:6px 2px 0; }
+.ec-track::before, .ec-fill{ content:""; position:absolute; top:17px; left:12.5%; height:4px; border-radius:2px; }
+.ec-track::before{ width:75%; background:var(--ec-ring); opacity:.55; }
+.ec-fill{ background:linear-gradient(90deg,#FFD76A,#F2A81D); z-index:0; transition:width .6s ease; box-shadow:0 0 8px rgba(255,200,60,.7); }
+.ec-node{ position:relative; z-index:1; font-size:12px; color:var(--ec-sub); }
+.ec-node i{
+  display:grid; place-items:center; width:38px; height:38px; margin:0 auto 4px; border-radius:50%;
+  font-style:normal; font-size:15px; font-weight:700; color:var(--ec-text);
+  background:rgba(255,255,255,.12); border:2px solid var(--ec-ring); text-shadow:none;
+}
+.ec-node.done i{ background:linear-gradient(145deg,#FFE9A0,#F2A81D); border-color:#FFF3C9; color:#5A3A00; box-shadow:0 0 12px rgba(255,200,60,.65); }
+.ec-node.next i{ border-color:var(--ec-next); color:var(--ec-text); background:rgba(255,255,255,.18); box-shadow:0 0 0 4px color-mix(in srgb, var(--ec-next) 28%, transparent), 0 0 14px color-mix(in srgb, var(--ec-next) 55%, transparent); }
+.ec-node.next{ color:var(--ec-next); font-weight:700; }
+.ec-next{ font-size:15px; color:var(--ec-text); line-height:1.5; margin:4px 0 0; }
+.ec-next b{ color:var(--ec-main); font-size:17px; }
+.ec-total{ margin-top:6px; padding-top:10px; border-top:1px solid var(--ec-line); }
+.ec-total small{ display:block; font-size:12px; color:var(--ec-sub); }
+.ec-total strong{ display:block; font-size:34px; font-weight:700; line-height:1.2; color:var(--ec-total); font-variant-numeric:tabular-nums; }
+.ec-total strong span{ font-size:15px; font-weight:600; margin-left:4px; color:var(--ec-text); }
+.ec-total em{ display:block; font-style:normal; font-size:12px; color:var(--ec-sub); }
+.ec-more{ margin-top:2px; font-size:12px; color:var(--ec-sub); opacity:.9; }
+.app[data-state="empty"].has-card .wheel-hub{ opacity:0; }   /* ซ่อนตัวเลข "สิทธิ์คงเหลือ" กลางวงล้อ ไม่ให้ซ้อนกับข้อมูลที่ลอยทับ */
