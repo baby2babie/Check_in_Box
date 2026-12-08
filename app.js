@@ -323,6 +323,20 @@ const hasVoucher = () => !!(helperData && helperData.options.some((o) => o.vouch
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 function thDay(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[3]) + ' ' + TH_MON[Number(m[2]) - 1] : ''; }
 
+// คูปองตัวช่วยฟรี: ที่มา + วันหมดอายุ (เหลืออีกกี่วัน) — วันนับตามเวลาไทย
+function daysLeft(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  if (!m) return 99;
+  const today = new Date(Date.now() + 7 * 3600 * 1000);
+  const t0 = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  return Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - t0) / 86400000);
+}
+function vouSrcLabel(src) { return src === 'paid' ? 'ฟรี · จ่ายตรงเวลา' : 'ฟรี · ห้องโชคดี'; }
+function vouLeftText(iso) {
+  const n = daysLeft(iso);
+  return n <= 0 ? 'หมดอายุวันนี้' : 'หมดอายุอีก ' + n + ' วัน (' + thDay(iso) + ')';
+}
+
 function currentToken() { return stock.length ? lootTokens[stock[0]] : null; }
 function currentIsPaid() { return stock.length && stock[0] === 'PAID'; }
 
@@ -539,7 +553,7 @@ function renderHelperSheet() {
     b.querySelector('.hs-name').appendChild(gradeBadge(meta.g));
     b.querySelector('.hs-desc').textContent = off ? 'แต้มไม่พอ' : (o.key === 'up' ? upgradeDesc() : meta.desc);
     if (o.voucher) {   // คูปองตัวช่วยฟรี (ได้จากห้องโชคดีตัวช่วย): ไม่หักแต้ม + บอกวันหมดอายุ
-      const exp = document.createElement('span'); exp.className = 'hs-exp'; exp.textContent = 'ตัวช่วยฟรี · หมดอายุ ' + thDay(o.expires);
+      const exp = document.createElement('span'); exp.className = 'hs-exp' + (daysLeft(o.expires) <= 3 ? ' soon' : ''); exp.textContent = vouSrcLabel(o.source) + ' · ' + vouLeftText(o.expires);
       b.querySelector('.hs-txt').appendChild(exp);
       b.querySelector('.hs-price').textContent = 'ฟรี';
     } else {
@@ -1371,6 +1385,7 @@ retryBtn.addEventListener('click', () => {
 // ============================================================
 function updateRoomLabel(room) {
   currentRoomNo = room;
+  rememberRoom(room);
   renderRoomBadge();
   showHistoryButton();
 }
@@ -1628,16 +1643,39 @@ function hideEmptyCard() {
   emptyCard.classList.remove('show');
   revealCard.classList.remove('has-card');
 }
+// เริ่มโหลดข้อมูลโปรไฟล์ล่วงหน้า พร้อมกับข้อมูลกล่อง (ไม่ต้องรอรู้ว่าไม่มีกล่องก่อนแล้วค่อยโหลด) — พังเงียบๆ ได้ ผลเก็บใน pfCache
+let pfInflight = null;
+function prefetchProfile(room) {
+  try {
+    if (!room || (pfInflight && pfInflight.room === room)) return;
+    if (pfCache && pfCache.room === room && Date.now() - pfCache.ts < PF_CACHE_MS) return;
+    const p = callGAS('profileInfo', { roomNo: room }).then((res) => {
+      if (!res || !res.success || !res.profile) return null;
+      pfCache = { room, ts: Date.now(), data: res.profile };
+      return res.profile;
+    }).catch(() => null);
+    pfInflight = { room, p };
+    p.then(() => { if (pfInflight && pfInflight.p === p) pfInflight = null; });
+  } catch (e) { /* ข้าม */ }
+}
+// จำห้องล่าสุดของเครื่องนี้ (ต่อ userId) เพื่อเริ่มโหลดล่วงหน้าได้แม้เปิดจากเมนู LINE ที่ยังไม่รู้ห้อง — ถ้าห้องไม่ตรงจะไม่ถูกใช้ (ตรวจห้องก่อนใช้ทุกครั้ง)
+function lastRoomKey() { return 'prp_lastroom_' + (bootParam || ''); }
+function rememberRoom(room) { try { if (bootMode === 'userId' && room) localStorage.setItem(lastRoomKey(), String(room)); } catch (e) {} }
+function recallRoom() { try { return localStorage.getItem(lastRoomKey()) || null; } catch (e) { return null; } }
+
 async function loadEmptyCard() {
   if (!currentRoomNo) return;
   try {
     let data = null;
     if (pfCache && pfCache.room === currentRoomNo && Date.now() - pfCache.ts < PF_CACHE_MS) data = pfCache.data;
     else {
-      const res = await callGAS('profileInfo', { roomNo: currentRoomNo });
-      if (!res || !res.success || !res.profile) throw new Error('load');
-      pfCache = { room: currentRoomNo, ts: Date.now(), data: res.profile };
-      data = res.profile;
+      if (pfInflight && pfInflight.room === currentRoomNo) data = await pfInflight.p;   // มีคำขอที่เริ่มไว้ล่วงหน้าแล้ว รอตัวเดิม ไม่ยิงซ้ำ
+      if (!data) {
+        const res = await callGAS('profileInfo', { roomNo: currentRoomNo });
+        if (!res || !res.success || !res.profile) throw new Error('load');
+        pfCache = { room: currentRoomNo, ts: Date.now(), data: res.profile };
+        data = res.profile;
+      }
     }
     if (revealCard.dataset.state === 'empty') renderEmptyCard(data);   // โหลดมาถึงตอนยังว่างอยู่เท่านั้น
   } catch (e) { /* โหลดไม่ได้ = ใช้หน้าเดิม (วงล้อจาง) */ }
@@ -1695,7 +1733,7 @@ function renderProfile(d) {
     <h3 class="pf-sec s-vou">ตัวช่วยฟรีของฉัน</h3>
     <ul class="pf-help pf-vou">${vous.map(v => {
       const m = HELPER_META[v.helper];
-      return `<li><div class="pf-vou-main"><span>${m ? gradeBadge(m.g).outerHTML : ''}${esc(pfHelperName(v.helper))}</span>${m && m.desc ? `<small>${esc(m.desc)}</small>` : ''}</div><span>หมดอายุ ${esc(thDay(v.expires))}</span></li>`;
+      return `<li><div class="pf-vou-main"><span>${m ? gradeBadge(m.g).outerHTML : ''}${esc(pfHelperName(v.helper))}</span><small class="pf-vou-src">${esc(vouSrcLabel(v.source))}</small>${m && m.desc ? `<small>${esc(m.desc)}</small>` : ''}</div><span class="${daysLeft(v.expires) <= 3 ? 'pf-vou-soon' : ''}">${esc(vouLeftText(v.expires))}</span></li>`;
     }).join('')}</ul>
     <p class="pf-vou-note">ใช้ได้กับวงล้อส่วนลด</p>` : '';
   pfBody.innerHTML = `
@@ -1880,6 +1918,7 @@ async function bootLoad() {
   if (room) {
     bootMode = 'room'; bootParam = room;
     if (!tryRenderFromCache('room', room)) instruction.textContent = 'กำลังโหลดข้อมูล...';
+    prefetchProfile(room);
     await loadLootBoxForRoom(room);
   } else if (token) {
     bootMode = 'token'; bootParam = token;
@@ -1891,6 +1930,7 @@ async function bootLoad() {
     if (liffReady && liffProfile) {
       bootMode = 'userId'; bootParam = liffProfile.userId;
       if (!tryRenderFromCache('userId', liffProfile.userId)) instruction.textContent = 'กำลังโหลดข้อมูล...';
+      prefetchProfile(recallRoom());
       await loadLootBoxByUserId(liffProfile.userId);
     } else {
       showError('เชื่อมต่อ LINE ไม่สำเร็จ', true);

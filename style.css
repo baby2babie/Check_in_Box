@@ -1121,7 +1121,10 @@ html[data-fest="christmas"] .btn.ghost.respin{ --rs-fg:#FFE9A8; --rs-bd:#F2C14E;
 .hs-opt.vou{ border-color:#E8B94A; background:linear-gradient(135deg,#FFF9E8,#FFF1CC); }
 .hs-opt.vou .hs-price{ color:#1F8A4C; }
 .hs-opt.vou.sel{ border-color:#B3121F; box-shadow:0 0 0 1px #B3121F inset; background:linear-gradient(135deg,#FFF9E8,#FFF1CC); }
-.hs-opt .hs-exp{ display:block; margin-top:2px; font-size:11.5px; line-height:1.4; color:#B45309; font-weight:600; }
+.hs-opt .hs-exp{ display:block; margin-top:2px; font-size:11.5px; line-height:1.4; color:#047857; font-weight:600; }
+.hs-opt .hs-exp.soon{ color:#B45309; }
+.pf-vou-src{ color:#047857; font-weight:600; }
+.pf-vou-soon{ color:#B45309; font-weight:700; }
 
 /* ลำโพงตอนเปิดเพลง: สีเข้มของระดับสมาชิกจมหายบนพื้นธีมเทศกาลสีเข้ม → ใช้สีสว่างแทน */
 html[data-fest="loykrathong"] #btn-music[aria-pressed="true"], html[data-fest="christmas"] #btn-music[aria-pressed="true"]{ color:#FFF3C9; }
