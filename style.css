@@ -1172,3 +1172,8 @@ html[data-fest="christmas"] .empty-card, html[data-fest="loykrathong"] .empty-ca
 .ec-total em{ display:block; font-style:normal; font-size:12px; color:var(--ec-sub); }
 .ec-more{ margin-top:2px; font-size:12px; color:var(--ec-sub); opacity:.9; }
 .app[data-state="empty"].has-card .wheel-hub{ opacity:0; }   /* ซ่อนตัวเลข "สิทธิ์คงเหลือ" กลางวงล้อ ไม่ให้ซ้อนกับข้อมูลที่ลอยทับ */
+
+/* ไอคอนแทนตัวเลขในวงกลมความคืบหน้า (ของขวัญ/กุญแจ) */
+.ec-node i svg, .pf-dot i svg{ width:56%; height:56%; }
+.pf-dot.next i{ color:#A87A1E; }
+.pf-dot.ready i svg{ animation:none; }

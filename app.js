@@ -1607,6 +1607,7 @@ function tierTableHtml(cur) {
 }
 
 // ── การ์ดความคืบหน้าตอนไม่มีกล่องให้กด (ข้อมูลชุดเดียวกับหน้าโปรไฟล์) ──
+const svgI = (n) => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;   // ไอคอนแทนตัวเลขในวงกลม: ของขวัญ = กำลังจะได้/รอเปิด · กุญแจ = ยังไม่ถึง
 function renderEmptyCard(d) {
   const num = (n) => Number(n || 0).toLocaleString('th-TH');
   const boxMap = {};
@@ -1616,7 +1617,7 @@ function renderEmptyCard(d) {
   const nodes = [7, 14, 21, 28].map(t => {
     const b = boxMap[String(t)];
     if (b && b.opened) return `<div class="ec-node done"><i>✓</i>${t} วัน</div>`;
-    return `<div class="ec-node${t === nextBox ? ' next' : ''}"><i>${t}</i>${t} วัน</div>`;
+    return `<div class="ec-node${t === nextBox ? ' next' : ''}"><i>${svgI(t === nextBox ? 'gift' : 'lock')}</i>${t} วัน</div>`;
   }).join('');
   const x = streak >= 7 ? 12.5 + Math.min(streak - 7, 21) / 21 * 75 : streak / 7 * 12.5;   // 7/14/21/28 วัน = กึ่งกลางช่อง 1-4
   const fillW = Math.max(0, Math.min(75, x - 12.5));
@@ -1688,11 +1689,12 @@ function renderProfile(d) {
   const num = (n) => Number(n || 0).toLocaleString('th-TH');
   const boxMap = {};
   (d.boxes || []).forEach(b => { boxMap[String(b.tier)] = b; });
+  const nextBoxDot = [7, 14, 21, 28].find(t => !boxMap[String(t)]);
   const dots = [7, 14, 21, 28].map(t => {
     const b = boxMap[String(t)];
     if (b && b.opened) return `<div class="pf-dot done"><i>✓</i>${t} วัน</div>`;
-    if (b) return `<div class="pf-dot ready"><i>${t}</i>รอเปิด</div>`;
-    return `<div class="pf-dot"><i>${t}</i>${t} วัน</div>`;
+    if (b) return `<div class="pf-dot ready"><i>${svgI('gift')}</i>รอเปิด</div>`;
+    return `<div class="pf-dot${t === nextBoxDot ? ' next' : ''}"><i>${svgI(t === nextBoxDot ? 'gift' : 'lock')}</i>${t} วัน</div>`;
   }).join('');
   const lines = [];
   (d.helpers || []).forEach(h => {
