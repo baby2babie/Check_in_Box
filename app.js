@@ -304,7 +304,7 @@ const HELPER_META = {
   x2:    { name: 'X2', g: 'SSS', short: 'X2', desc: 'คูณส่วนลดที่ได้เป็น 2 เท่า' },
   royal: { name: 'ROYAL DRAW', g: 'SS', short: 'ROYAL', desc: 'ลุ้น 30% ได้ส่วนลดสูงสุดของกล่อง ถ้าไม่ได้ ก็ไม่ต่ำกว่าค่ากลางของกล่อง' },
   flip:  { name: 'FLIP X2', g: 'SS', short: 'FLIP X2', desc: 'ลุ้น 50% ได้ส่วนลดคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
-  slot:  { name: 'SLOT 777', g: 'SS', short: 'SLOT 777', desc: 'ระบบสุ่มให้ 3 ครั้ง เลือกส่วนลดที่ดีที่สุด ถ้าออกเท่ากันทั้ง 3 ได้ก้อนสูงสุดคูณ 2' },
+  slot:  { name: 'MATCH 3', g: 'SS', short: 'MATCH 3', desc: 'ระบบสุ่มให้ 3 ครั้ง เลือกส่วนลดที่ดีที่สุด ถ้าออกเท่ากันทั้ง 3 ครั้ง ได้ส่วนลดสูงสุดของกล่องคูณ 2' },
   jackshot: { name: 'JACKPOT SHOT', g: 'A+', short: 'JACKPOT', desc: 'ลุ้น 10% ได้ก้อนสูงสุดของกล่องคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
   reverse: { name: 'REVERSE', g: 'A+', short: 'REVERSE', desc: 'กลับด้านโอกาสของกล่อง ก้อนใหญ่ออกง่าย ก้อนเล็กออกยาก' },
   warp:  { name: 'WARP', g: 'A+', short: 'WARP', desc: 'ระบบสุ่มกระโดดไปใช้รางวัลของกล่องที่เท่ากับหรือสูงกว่าให้' },
@@ -441,8 +441,8 @@ function setHelperHint(res, fromMilestone) {
     const cut = String(res.draws).indexOf('|');
     const p = String(res.draws).slice(0, cut < 0 ? undefined : cut).split(',').map(Number);
     const land = cut < 0 ? amt : Number(String(res.draws).slice(cut + 1));
-    if (p.length === 3 && amt > land) pendingHint = `SLOT 777 ออก ${p[0]} ทั้ง 3 ช่อง! ได้ก้อนสูงสุด ${land} บาท คูณ 2 เป็น ${amt} บาท`;
-    else if (p.length === 3) pendingHint = `SLOT 777 ได้ ${p.join(' กับ ')} บาท เลือก ${amt} บาท`;
+    if (p.length === 3 && amt > land) pendingHint = `MATCH 3 ออก ${p[0]} ทั้ง 3 ครั้ง! ได้ก้อนสูงสุด ${land} บาท คูณ 2 เป็น ${amt} บาท`;
+    else if (p.length === 3) pendingHint = `MATCH 3 ได้ ${p.join(' กับ ')} บาท เลือก ${amt} บาท`;
   } else if (res.helper_used === 'reverse') {
     pendingHint = `REVERSE กลับด้านโอกาสของกล่องแล้ว ได้ ${amt} บาท`;
   } else if (res.helper_used === 'warp' && /^from \d+$/.test(String(res.draws || ''))) {
@@ -1137,7 +1137,7 @@ async function playRound(milestone, requestOpen, spinText, respinToken) {
     ? callGAS('respinInfo', { token: respinToken }, 8000).catch(() => null)
     : null;
   setPhase(2);
-  // X2 / FLIP X2 / JACKPOT SHOT / SLOT 777: วงล้อหยุดที่ช่องเดิม (ค่าก่อนคูณอยู่ท้าย draws) แต่ตั๋วโชว์ตัวเลขหลังคูณ
+  // X2 / FLIP X2 / JACKPOT SHOT / MATCH 3: วงล้อหยุดที่ช่องเดิม (ค่าก่อนคูณอยู่ท้าย draws) แต่ตั๋วโชว์ตัวเลขหลังคูณ
   const landBase = ['x2', 'flip', 'jackshot', 'slot'].includes(result.helper_used) ? Number(String(result.draws || '').split('|').pop()) : 0;
   await landOnAmount(landBase > 0 ? landBase : amount);
 
