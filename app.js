@@ -289,23 +289,26 @@ function renderStateUI() {
 // ============================================================
 // g = เกรดตัวช่วย (S สูงสุด · A+ · A · B+ · B · C) เรียงตามส่วนลดที่เพิ่มเฉลี่ย โดยตัวเกรดสูงตั้งให้เจอน้อยกว่าและแลกแพงกว่า (น้ำหนัก/ราคาใน helper_config)  '?' = MYSTERY (สุ่มข้ามเกรด)
 const HELPER_META = {
+  safem: { name: 'SAFE-', g: 'C', short: 'SAFE-', desc: 'ถ้าสุ่มได้ส่วนลดต่ำสุด มีโอกาส 30% ที่ระบบจะกันไม่ให้ได้ค่านั้น' },
+  nudge: { name: 'NUDGE', g: 'C', short: 'NUDGE', desc: 'มีโอกาส 25% ที่ส่วนลดขยับขึ้น 1 ระดับ' },
+  coin:  { name: 'COIN TWIN', g: 'C', short: 'COIN TWIN', desc: 'มีโอกาส 30% ที่ระบบสุ่มให้ 2 ครั้ง แล้วเลือกส่วนลดที่ดีกว่า' },
   boost: { name: 'BOOSTER', g: 'C', short: 'BOOSTER', desc: 'เพิ่มโอกาสได้ส่วนลดสูงขึ้นเล็กน้อย' },
   floor: { name: 'SAFE+', g: 'B',   short: 'SAFE+',   desc: 'กันไม่ให้ได้ส่วนลดต่ำสุดของกล่อง' },
   up:    { name: 'UPGRADE', g: 'A+', short: 'UPGRADE', desc: 'ลุ้นรางวัลของกล่องระดับถัดไป ซึ่งให้ส่วนลดมากกว่า' },
-  two:   { name: 'TWIN', g: 'B+',   short: 'TWIN',    desc: 'ระบบสุ่มให้ 2 ครั้ง แล้วเลือกส่วนลดที่ดีกว่าให้' },
-  triple:{ name: 'TRIPLE', g: 'S',  short: 'TRIPLE',  desc: 'ระบบสุ่มให้ 3 ครั้ง แล้วเลือกส่วนลดที่ดีที่สุดให้' },
-  magnet:{ name: 'MAGNET', g: 'A',  short: 'MAGNET',  desc: 'เพิ่มโอกาสได้ส่วนลดก้อนใหญ่ของกล่องมากขึ้น' },
-  vip:   { name: 'LEGEND TOUCH', g: 'A', short: 'LEGEND', desc: 'ระบบสุ่มให้ 1 ครั้ง ด้วยโอกาสของสมาชิกระดับ Legend' },
+  two:   { name: 'TWIN', g: 'B',   short: 'TWIN',    desc: 'ระบบสุ่มให้ 2 ครั้ง แล้วเลือกส่วนลดที่ดีกว่าให้' },
+  triple:{ name: 'TRIPLE', g: 'A',  short: 'TRIPLE',  desc: 'ระบบสุ่มให้ 3 ครั้ง แล้วเลือกส่วนลดที่ดีที่สุดให้' },
+  magnet:{ name: 'MAGNET', g: 'B+',  short: 'MAGNET',  desc: 'เพิ่มโอกาสได้ส่วนลดก้อนใหญ่ของกล่องมากขึ้น' },
+  vip:   { name: 'LEGEND TOUCH', g: 'B+', short: 'LEGEND', desc: 'ระบบสุ่มให้ 1 ครั้ง ด้วยโอกาสของสมาชิกระดับ Legend' },
   comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'ถ้าสุ่มได้ส่วนลดต่ำสุด ระบบสุ่มให้ใหม่อีก 1 ครั้งเอง' },
   safe2: { name: 'SAFE++', g: 'S', short: 'SAFE++', desc: 'กันไม่ให้ได้ส่วนลดต่ำสุด 2 ระดับล่างของกล่อง' },
-  crown: { name: 'CROWN TOUCH', g: 'A+', short: 'CROWN', desc: 'ดันส่วนลดที่ได้ขึ้นอีก 1 ระดับของกล่อง' },
-  wind:  { name: 'SECOND WIND', g: 'A', short: 'WIND', desc: 'ถ้าได้ส่วนลดต่ำกว่าค่ากลางของกล่อง ดันขึ้นมาเท่าค่ากลาง' },
-  allin: { name: 'ALL-IN', g: 'B+', short: 'ALL-IN', desc: 'วัดใจ 50/50 ได้ส่วนลดต่ำสุดหรือสูงสุดของกล่อง' },
+  crown: { name: 'CROWN TOUCH', g: 'A', short: 'CROWN', desc: 'ดันส่วนลดที่ได้ขึ้นอีก 1 ระดับของกล่อง' },
+  wind:  { name: 'SECOND WIND', g: 'B+', short: 'WIND', desc: 'ถ้าได้ส่วนลดต่ำกว่าค่ากลางของกล่อง ดันขึ้นมาเท่าค่ากลาง' },
+  allin: { name: 'ALL-IN', g: 'B', short: 'ALL-IN', desc: 'วัดใจ 50/50 ได้ส่วนลดต่ำสุดหรือสูงสุดของกล่อง' },
   x2:    { name: 'X2', g: 'SSS', short: 'X2', desc: 'คูณส่วนลดที่ได้เป็น 2 เท่า' },
-  royal: { name: 'ROYAL DRAW', g: 'SS', short: 'ROYAL', desc: 'ลุ้น 30% ได้ส่วนลดสูงสุดของกล่อง ถ้าไม่ได้ ก็ไม่ต่ำกว่าค่ากลางของกล่อง' },
+  royal: { name: 'ROYAL DRAW', g: 'S', short: 'ROYAL', desc: 'ลุ้น 30% ได้ส่วนลดสูงสุดของกล่อง ถ้าไม่ได้ ก็ไม่ต่ำกว่าค่ากลางของกล่อง' },
   flip:  { name: 'FLIP X2', g: 'SS', short: 'FLIP X2', desc: 'ลุ้น 50% ได้ส่วนลดคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
   slot:  { name: 'MATCH 3', g: 'SS', short: 'MATCH 3', desc: 'ระบบสุ่มให้ 3 ครั้ง เลือกส่วนลดที่ดีที่สุด ถ้าออกเท่ากันทั้ง 3 ครั้ง ได้ส่วนลดสูงสุดของกล่องคูณ 2' },
-  jackshot: { name: 'JACKPOT SHOT', g: 'A+', short: 'JACKPOT', desc: 'ลุ้น 10% ได้ก้อนสูงสุดของกล่องคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
+  jackshot: { name: 'JACKPOT SHOT', g: 'A', short: 'JACKPOT', desc: 'ลุ้น 10% ได้ก้อนสูงสุดของกล่องคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
   reverse: { name: 'REVERSE', g: 'A+', short: 'REVERSE', desc: 'กลับด้านโอกาสของกล่อง ก้อนใหญ่ออกง่าย ก้อนเล็กออกยาก' },
   warp:  { name: 'WARP', g: 'A+', short: 'WARP', desc: 'ระบบสุ่มกระโดดไปใช้รางวัลของกล่องที่เท่ากับหรือสูงกว่าให้' },
   lift:  { name: 'LIFT', g: 'C+', short: 'LIFT', desc: 'ถ้าได้ส่วนลด 2 ระดับล่างของกล่อง ดันขึ้น 1 ระดับ' },
@@ -448,6 +451,16 @@ function setHelperHint(res, fromMilestone) {
   } else if (res.helper_used === 'warp' && /^from \d+$/.test(String(res.draws || ''))) {
     const n = String(res.draws).slice(5);
     pendingHint = String(n) === String(fromMilestone) ? `WARP สุ่มแล้วยังอยู่กล่อง ${n} วัน` : `WARP กระโดดไปใช้รางวัลของกล่อง ${n} วัน`;
+  } else if (res.helper_used === 'safem') {
+    const d = String(res.draws || '');
+    pendingHint = d === 'save' ? 'SAFE- ติด! กันไม่ให้ได้ส่วนลดต่ำสุด ได้ ' + amt + ' บาท' : d === 'miss' ? 'SAFE- รอบนี้ไม่ติด ได้ ' + amt + ' บาท' : 'SAFE- ไม่ได้ส่วนลดต่ำสุด ได้ ' + amt + ' บาท ตามปกติ';
+  } else if (res.helper_used === 'nudge') {
+    const d = String(res.draws || '');
+    pendingHint = (d === 'up' || d === 'top') ? 'NUDGE ติด! ส่วนลดขยับขึ้น 1 ระดับ ได้ ' + amt + ' บาท' : 'NUDGE รอบนี้ไม่ขยับ ได้ ' + amt + ' บาท';
+  } else if (res.helper_used === 'coin') {
+    const m = String(res.draws || '').match(/^(hit|miss):(\d+)(?:,(\d+))?/);
+    if (m && m[1] === 'hit' && m[3] !== undefined) pendingHint = m[2] === m[3] ? 'COIN TWIN ติด! ได้ ' + amt + ' บาททั้งสองครั้ง' : 'COIN TWIN ติด! ได้ ' + m[2] + ' กับ ' + m[3] + ' บาท เลือก ' + amt + ' บาท';
+    else pendingHint = 'COIN TWIN รอบนี้ไม่ติด ได้ ' + amt + ' บาท';
   } else if (res.helper_used === 'vip') {
     pendingHint = 'LEGEND TOUCH ลุ้นด้วยสิทธิ์ระดับ Legend';
   } else if (res.helper_used === 'comeback') {
