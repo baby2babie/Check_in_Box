@@ -102,23 +102,10 @@
       <div class="pillrow"><button type="button" class="room-pill" id="cabRoomBadge" hidden aria-haspopup="dialog" aria-label="ดูข้อมูลห้อง"></button></div>
     </div>
     <div class="topbar-actions">
-      <button class="icon-btn" id="btn-music" type="button" aria-label="เปิด/ปิดเพลง" aria-pressed="false">
-        <svg class="icon-music-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M11 5 6 9H3v6h3l5 4z"></path>
-          <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
-          <path d="M18.5 6a9 9 0 0 1 0 12"></path>
-        </svg>
-        <svg class="icon-music-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M11 5 6 9H3v6h3l5 4z"></path>
-          <path d="M23 9 17 15"></path>
-          <path d="M17 9l6 6"></path>
-        </svg>
-      </button>
-      <button class="pill-btn" id="btn-history" type="button" onclick="openHistoryOverlay()" aria-label="ดูประวัติการลุ้นรางวัล">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-          <path d="M3 3v5h5"></path>
-          <path d="M12 7v5l4 2"></path>
+      <button class="icon-btn" id="btn-inbox" type="button" hidden aria-haspopup="dialog" aria-label="การแจ้งเตือนของฉัน" onclick="openHistoryOverlay('all')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 9H3c0-1 3-2 3-9"></path>
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
         </svg>
       </button>
     </div>
@@ -226,14 +213,26 @@
     <div class="hist-garland" id="histGarland" aria-hidden="true"></div>
     <span class="sheet-grip" aria-hidden="true"></span>
     <div class="history-header">
-      <h2 class="history-title" id="history-title">ประวัติการลุ้นรางวัล</h2>
+      <h2 class="history-title" id="history-title">การแจ้งเตือนของฉัน</h2>
+      <button class="ib-switch" id="btn-music" type="button" role="switch" aria-checked="false" aria-pressed="false" aria-label="เสียงเพลง">
+        <span class="ib-sw-label">เสียงเพลง</span><span class="ib-sw-track" aria-hidden="true"><i></i></span>
+      </button>
       <button class="icon-btn" id="history-close" type="button" onclick="closeHistoryOverlay()" aria-label="ปิด">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18"></path>
         </svg>
       </button>
     </div>
-    <div class="history-body" id="history-body"></div>
+    <div class="ib-tabs" role="tablist" aria-label="หมวดข้อความ">
+      <button class="ib-tab on" type="button" role="tab" aria-selected="true" data-tab="all">ทั้งหมด</button>
+      <button class="ib-tab" type="button" role="tab" aria-selected="false" data-tab="vou" id="ibTabVou">สิทธิพิเศษ</button>
+      <button class="ib-tab" type="button" role="tab" aria-selected="false" data-tab="his">ประวัติ</button>
+    </div>
+    <div class="history-body" id="history-body">
+      <div id="ib-all"><div id="ib-all-vou"></div><div id="ib-all-his"></div></div>
+      <div id="ib-vou" hidden></div>
+      <div id="ib-his" hidden></div>
+    </div>
     <div class="scroll-hint" id="histHint" aria-hidden="true"></div>
   </div>
 </div>

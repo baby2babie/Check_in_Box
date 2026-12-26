@@ -63,14 +63,18 @@ function applyTier(tierLabel) {
   if (wheelCtx && wheelValues.length) drawWheel();
 }
 
-// ตัวเลขล่อ (decoy) โชว์บนวงล้อระหว่างหมุน — คือชุดค่า discount_amount ที่ไม่ซ้ำกันทั้งหมดจากชีท LOOT_BOX จริง
-// (LOOT_BOX v5: 5 รางวัลต่อกล่อง + กล่อง PAID + Jackpot รวมค่าที่ไม่ซ้ำ 12 ค่า = จำนวนช่องบนวงล้อพอดี)
-// การันตีว่ารางวัลจริงที่ backend ส่งมาตอนจบจะเป็นหนึ่งในค่านี้เสมอ — ค่าสูงสุดจะเป็นช่องสีทองโดยอัตโนมัติ
-// แก้ตารางรางวัลแล้วมีค่าใหม่ → เพิ่มค่านั้นในรายการนี้ด้วย (ค่านอกรายการยังโชว์ได้ตอนวงล้อหยุด แต่ไม่ถูกแสดงตอนหมุน)
-// เปิดใช้ Jackpot: เพิ่ม 100 ต่อท้ายรายการ (ต้องเพิ่มแถวในชีท LOOT_BOX + รัน SQL ก่อน)
+// หน้าวงล้อแยกตามกล่อง: ทุกช่อง = รางวัลจริงของกล่องนั้น (ไม่มีตัวล่อ) กล่องละ 12 ช่อง
+// รางวัลธรรมดาซ้ำ 2 ช่อง · รางวัลหายาก/Jackpot ช่องเดียว (ตรงกับโอกาสจริง) · ช่องสีทอง = ค่าสูงสุดของหน้านั้น
+// กล่อง PAID มี 100 = Jackpot (สุ่มในฟังก์ชัน open_loot_box) · แก้ตาราง loot_box แล้วต้องแก้รายการนี้ให้ตรงด้วย
 const JACKPOT_AMOUNT = 100;
-const CAPSULE_NUMBERS = [5, 7, 8, 10, 12, 15, 18, 20, 25, 30, 50, 100];
-const N_CAPS = 12;
+const BOX_FACES = {
+  '7':    [5, 5, 7, 7, 10, 10, 12, 12, 15, 15, 18, 20],
+  '14':   [5, 5, 8, 8, 10, 10, 15, 15, 20, 20, 25, 30],
+  '21':   [10, 10, 12, 12, 15, 15, 18, 18, 20, 20, 25, 35],
+  '28':   [10, 10, 15, 15, 20, 20, 25, 25, 30, 30, 40, 50],
+  'PAID': [10, 10, 15, 15, 20, 20, 20, 30, 30, 40, 50, 100]
+};
+const faceFor = key => BOX_FACES[String(key)] || BOX_FACES['7'];
 
 // ============================================================
 //  CACHE (sessionStorage) — stale-while-revalidate
@@ -289,30 +293,30 @@ function renderStateUI() {
 // ============================================================
 // g = เกรดตัวช่วย (S สูงสุด · A+ · A · B+ · B · C) เรียงตามส่วนลดที่เพิ่มเฉลี่ย โดยตัวเกรดสูงตั้งให้เจอน้อยกว่าและแลกแพงกว่า (น้ำหนัก/ราคาใน helper_config)  '?' = MYSTERY (สุ่มข้ามเกรด)
 const HELPER_META = {
-  safem: { name: 'SAFE-', g: 'C', short: 'SAFE-', desc: 'ถ้าสุ่มได้ส่วนลดต่ำสุด มีโอกาส 30% ที่ระบบจะกันไม่ให้ได้ค่านั้น' },
-  nudge: { name: 'NUDGE', g: 'C', short: 'NUDGE', desc: 'มีโอกาส 25% ที่ส่วนลดขยับขึ้น 1 ระดับ' },
-  coin:  { name: 'COIN TWIN', g: 'C', short: 'COIN TWIN', desc: 'มีโอกาส 30% ที่ระบบสุ่มให้ 2 ครั้ง แล้วเลือกส่วนลดที่ดีกว่า' },
-  boost: { name: 'BOOSTER', g: 'C', short: 'BOOSTER', desc: 'เพิ่มโอกาสได้ส่วนลดสูงขึ้นเล็กน้อย' },
-  floor: { name: 'SAFE+', g: 'B',   short: 'SAFE+',   desc: 'กันไม่ให้ได้ส่วนลดต่ำสุดของกล่อง' },
-  up:    { name: 'UPGRADE', g: 'A+', short: 'UPGRADE', desc: 'ลุ้นรางวัลของกล่องระดับถัดไป ซึ่งให้ส่วนลดมากกว่า' },
-  two:   { name: 'TWIN', g: 'B',   short: 'TWIN',    desc: 'ระบบสุ่มให้ 2 ครั้ง แล้วเลือกส่วนลดที่ดีกว่าให้' },
-  triple:{ name: 'TRIPLE', g: 'A',  short: 'TRIPLE',  desc: 'ระบบสุ่มให้ 3 ครั้ง แล้วเลือกส่วนลดที่ดีที่สุดให้' },
-  magnet:{ name: 'MAGNET', g: 'B+',  short: 'MAGNET',  desc: 'เพิ่มโอกาสได้ส่วนลดก้อนใหญ่ของกล่องมากขึ้น' },
-  vip:   { name: 'LEGEND TOUCH', g: 'B+', short: 'LEGEND', desc: 'ระบบสุ่มให้ 1 ครั้ง ด้วยโอกาสของสมาชิกระดับ Legend' },
-  comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'ถ้าสุ่มได้ส่วนลดต่ำสุด ระบบสุ่มให้ใหม่อีก 1 ครั้งเอง' },
-  safe2: { name: 'SAFE++', g: 'S', short: 'SAFE++', desc: 'กันไม่ให้ได้ส่วนลดต่ำสุด 2 ระดับล่างของกล่อง' },
-  crown: { name: 'CROWN TOUCH', g: 'A', short: 'CROWN', desc: 'ดันส่วนลดที่ได้ขึ้นอีก 1 ระดับของกล่อง' },
-  wind:  { name: 'SECOND WIND', g: 'B+', short: 'WIND', desc: 'ถ้าได้ส่วนลดต่ำกว่าค่ากลางของกล่อง ดันขึ้นมาเท่าค่ากลาง' },
-  allin: { name: 'ALL-IN', g: 'B', short: 'ALL-IN', desc: 'วัดใจ 50/50 ได้ส่วนลดต่ำสุดหรือสูงสุดของกล่อง' },
-  x2:    { name: 'X2', g: 'SSS', short: 'X2', desc: 'คูณส่วนลดที่ได้เป็น 2 เท่า' },
-  royal: { name: 'ROYAL DRAW', g: 'S', short: 'ROYAL', desc: 'ลุ้น 30% ได้ส่วนลดสูงสุดของกล่อง ถ้าไม่ได้ ก็ไม่ต่ำกว่าค่ากลางของกล่อง' },
-  flip:  { name: 'FLIP X2', g: 'SS', short: 'FLIP X2', desc: 'ลุ้น 50% ได้ส่วนลดคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
-  slot:  { name: 'MATCH 3', g: 'SS', short: 'MATCH 3', desc: 'ระบบสุ่มให้ 3 ครั้ง เลือกส่วนลดที่ดีที่สุด ถ้าออกเท่ากันทั้ง 3 ครั้ง ได้ส่วนลดสูงสุดของกล่องคูณ 2' },
-  jackshot: { name: 'JACKPOT SHOT', g: 'A', short: 'JACKPOT', desc: 'ลุ้น 10% ได้ก้อนสูงสุดของกล่องคูณ 2 ถ้าไม่ได้ ก็ได้ตามปกติ' },
-  reverse: { name: 'REVERSE', g: 'A+', short: 'REVERSE', desc: 'กลับด้านโอกาสของกล่อง ก้อนใหญ่ออกง่าย ก้อนเล็กออกยาก' },
-  warp:  { name: 'WARP', g: 'A+', short: 'WARP', desc: 'ระบบสุ่มกระโดดไปใช้รางวัลของกล่องที่เท่ากับหรือสูงกว่าให้' },
-  lift:  { name: 'LIFT', g: 'C+', short: 'LIFT', desc: 'ถ้าได้ส่วนลด 2 ระดับล่างของกล่อง ดันขึ้น 1 ระดับ' },
-  mystery:  { name: 'MYSTERY', g: '?',  short: 'MYSTERY',  desc: 'สุ่มตัวช่วยให้เอง 1 ตัว (เกรด C ถึง S)' }
+  safem: { name: 'SAFE-', g: 'C', short: 'SAFE-', desc: 'มีโอกาส 30% ที่จะป้องกันการได้รับส่วนลดต่ำที่สุด' },
+  nudge: { name: 'NUDGE', g: 'C', short: 'NUDGE', desc: 'มีโอกาส 25% ที่จะเพิ่มส่วนลดขึ้น 1 ระดับ' },
+  coin:  { name: 'COIN TWIN', g: 'C', short: 'COIN TWIN', desc: 'มีโอกาส 30% ที่จะสุ่มเพิ่มอีก 1 ครั้ง และเลือกส่วนลดที่มีมูลค่าสูงกว่า' },
+  boost: { name: 'BOOSTER', g: 'C', short: 'BOOSTER', desc: 'เพิ่มโอกาสได้รับส่วนลดมูลค่าสูงขึ้นเล็กน้อย' },
+  floor: { name: 'SAFE+', g: 'B',   short: 'SAFE+',   desc: 'ป้องกันการได้รับส่วนลดระดับต่ำที่สุดของกล่อง' },
+  up:    { name: 'UPGRADE', g: 'A+', short: 'UPGRADE', desc: 'เพิ่มโอกาสได้รับส่วนลดจากกล่องระดับถัดไป' },
+  two:   { name: 'TWIN', g: 'B',   short: 'TWIN',    desc: 'สุ่ม 2 ครั้ง และเลือกส่วนลดที่มีมูลค่าสูงกว่า' },
+  triple:{ name: 'TRIPLE', g: 'A',  short: 'TRIPLE',  desc: 'สุ่ม 3 ครั้ง และเลือกส่วนลดที่มีมูลค่าสูงที่สุด' },
+  magnet:{ name: 'MAGNET', g: 'B+',  short: 'MAGNET',  desc: 'เพิ่มโอกาสได้รับส่วนลดมูลค่าสูงของกล่อง' },
+  vip:   { name: 'LEGEND TOUCH', g: 'B+', short: 'LEGEND', desc: 'สุ่มส่วนลด 1 ครั้ง ด้วยอัตราการสุ่มของสมาชิกระดับ Legend' },
+  comeback: { name: 'COMEBACK', g: 'C', short: 'COMEBACK', desc: 'สุ่มส่วนลดใหม่อีก 1 ครั้ง เมื่อได้รับส่วนลดต่ำที่สุด' },
+  safe2: { name: 'SAFE++', g: 'S', short: 'SAFE++', desc: 'ป้องกันการได้รับส่วนลด 2 ระดับที่ต่ำที่สุดของกล่อง' },
+  crown: { name: 'CROWN TOUCH', g: 'A', short: 'CROWN', desc: 'เพิ่มส่วนลดที่ได้รับขึ้น 1 ระดับ' },
+  wind:  { name: 'SECOND WIND', g: 'B+', short: 'WIND', desc: 'ปรับส่วนลดขึ้นเป็นระดับค่ากลาง เมื่อผลการสุ่มต่ำกว่าระดับดังกล่าว' },
+  allin: { name: 'ALL-IN', g: 'B', short: 'ALL-IN', desc: 'สุ่มเลือกระหว่างส่วนลดต่ำสุดและสูงสุด ด้วยโอกาส 50%' },
+  x2:    { name: 'X2', g: 'SSS', short: 'X2', desc: 'เพิ่มส่วนลดที่ได้รับเป็น 2 เท่า' },
+  royal: { name: 'ROYAL DRAW', g: 'S', short: 'ROYAL', desc: 'มีโอกาส 30% ที่จะได้รับส่วนลดสูงสุดของกล่อง และรับประกันส่วนลดไม่ต่ำกว่าระดับค่ากลาง' },
+  flip:  { name: 'FLIP X2', g: 'SS', short: 'FLIP X2', desc: 'มีโอกาส 50% ที่จะได้รับส่วนลด 2 เท่าจากผลการสุ่ม' },
+  slot:  { name: 'MATCH 3', g: 'SS', short: 'MATCH 3', desc: 'สุ่ม 3 ครั้ง และเลือกส่วนลดที่มีมูลค่าสูงที่สุด หากทั้ง 3 ครั้งได้เท่ากัน รับส่วนลดสูงสุดของกล่อง 2 เท่า' },
+  jackshot: { name: 'JACKPOT SHOT', g: 'A', short: 'JACKPOT', desc: 'มีโอกาส 10% ที่จะได้รับส่วนลดสูงสุดของกล่อง 2 เท่า' },
+  reverse: { name: 'REVERSE', g: 'A+', short: 'REVERSE', desc: 'เพิ่มโอกาสได้รับส่วนลดมูลค่าสูง และลดโอกาสได้รับส่วนลดมูลค่าต่ำ' },
+  warp:  { name: 'WARP', g: 'A+', short: 'WARP', desc: 'เปลี่ยนไปใช้ชุดรางวัลจากกล่องระดับเดียวกันหรือสูงกว่า' },
+  lift:  { name: 'LIFT', g: 'C+', short: 'LIFT', desc: 'เพิ่มส่วนลดขึ้น 1 ระดับ เมื่อสุ่มได้ส่วนลดใน 2 ระดับที่ต่ำที่สุด' },
+  mystery:  { name: 'MYSTERY', g: '?',  short: 'MYSTERY',  desc: 'สุ่มเลือกตัวช่วยอัตโนมัติ 1 รายการ จากระดับ C ถึง S' }
 };
 const MYST_NAME = { boost: 'BOOSTER', floor: 'SAFE+', up: 'UPGRADE', two: 'TWIN', triple: 'TRIPLE', magnet: 'MAGNET', comeback: 'COMEBACK' };
 let helperData = null;       // { token, points, options:[{key,price,affordable}] }
@@ -680,6 +684,32 @@ function spawnGoldShower() {
   wave(34); setTimeout(() => wave(26), 700); setTimeout(() => wave(20), 1500);
 }
 
+// รางวัลหายากของกล่อง (2 ช่องสูงสุดที่ไม่ใช่ Jackpot): ฝนทอง 3 ระลอก (~5-6 วินาที) เพิ่มจากกระดาษสี — ตั๋ว/ข้อความเหมือนเดิม
+function spawnRareShower() {
+  if (REDUCED_MOTION) return;
+  const wave = (n) => {
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('div');
+      p.className = 'confetti-piece gold' + (Math.random() < 0.3 ? ' star' : '');
+      const s = 6 + Math.random() * 5;
+      p.style.width = s + 'px'; p.style.height = s + 'px';
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.animationDuration = (3.2 + Math.random() * 1.6) + 's';
+      p.style.animationDelay = (Math.random() * 0.6) + 's';
+      confettiLayer.appendChild(p);
+      setTimeout(() => p.remove(), 7000);
+    }
+  };
+  // 3 ระลอก ห่างกันราว 1.2 วินาที (นานกว่ากล่องปกติ แต่สั้นกว่า Jackpot)
+  wave(18); setTimeout(() => wave(16), 1200); setTimeout(() => wave(14), 2400);
+  setTimeout(() => spawnConfetti(14), 1200);
+}
+// รางวัลหายาก = รางวัลฐาน (ก่อนคูณ) เป็น 2 ค่าสูงสุดของหน้าวงล้อที่ได้ (ไม่นับ Jackpot)
+function isRarePrize(faceKey, base) {
+  const vals = [...new Set(faceFor(faceKey))].filter(v => v < JACKPOT_AMOUNT).sort((a, b) => b - a);
+  return vals.slice(0, 2).includes(Number(base));
+}
+
 // ตัวเลขนับขึ้นจาก 0 ตอนเฉลย
 function countUp(el, to, dur = 900) {
   if (REDUCED_MOTION || to <= 0) { el.textContent = to; return; }
@@ -697,9 +727,10 @@ function countUp(el, to, dur = 900) {
 //  SUSPENSE REVEAL — วงล้อเปิดคูปอง
 //  1 รอบ = 1 กล่อง (stock[0]) — ยิง openLootBox จริง "ตอนผู้เล่นกดหมุน" (ไม่ใช่ตอนกดเริ่ม)
 //  ถ้าผู้เล่นยังไม่กดหมุน/ปิดหน้าไปก่อน คูปองจะยังไม่ถูกใช้ กลับมาเล่นใหม่ได้
-//  ตัวเลขบนวงล้อระหว่างหมุนเป็นแค่ตัวล่อ (CAPSULE_NUMBERS) รางวัลจริงเฉลยจาก backend ตอนวงล้อหยุดเท่านั้น
+//  ตัวเลขบนวงล้อคือรางวัลจริงของกล่องนั้น (BOX_FACES) ผลที่ได้จริงเฉลยจาก backend ตอนวงล้อหยุดเท่านั้น
 // ============================================================
-let wheelValues = [];       // ตัวเลขล่อ 12 ค่าที่สับตำแหน่งไว้บนวงล้อรอบนี้
+let wheelValues = [];       // รางวัลจริง 12 ช่องของกล่องรอบนี้ สับตำแหน่งไว้บนวงล้อ
+let wheelFaceKey = null;    // กล่องที่หน้าวงล้อปัจจุบันเป็นของ
 let wheelRotation = 0;      // มุมหมุนปัจจุบัน (เรเดียน)
 let wheelSize = 0;          // ขนาดจริง (css px) ของ canvas — คำนวณใหม่จาก .board ผ่าน layoutWheel()
 let wheelLoopHandle = null; // requestAnimationFrame handle ของช่วงหมุนวนไม่ทราบผล
@@ -770,6 +801,7 @@ bgm.muted = !musicOn;
 
 function setMusicBtnUI() {
   btnMusic.setAttribute('aria-pressed', String(musicOn));
+  btnMusic.setAttribute('aria-checked', String(musicOn));
 }
 setMusicBtnUI();
 
@@ -996,15 +1028,25 @@ if (!REDUCED_MOTION) {
 }
 
 // สับตัวเลขล่อใหม่ 1 ชุดสำหรับรอบนี้ — ใช้ทั้งพรีวิวตอน idle และตอนเริ่มเล่นจริง
-function buildWheelValues() {
-  wheelValues = shuffleArray([...CAPSULE_NUMBERS]);
+// สับแล้วจัดให้เลขซ้ำไม่อยู่ติดกัน (รวมช่องแรก-ช่องสุดท้ายที่ต่อวง)
+function shuffleSpaced(arr) {
+  for (let t = 0; t < 200; t++) {
+    const a = shuffleArray([...arr]);
+    if (a.every((v, i) => v !== a[(i + 1) % a.length])) return a;
+  }
+  return shuffleArray([...arr]);
+}
+function buildWheelValues(key) {
+  wheelFaceKey = BOX_FACES[String(key)] ? String(key) : '7';
+  wheelValues = shuffleSpaced(faceFor(wheelFaceKey));
   wheelRotation = 0;
   layoutWheel();
   drawWheel();
 }
 
 function buildIdlePreview() {
-  if (!wheelValues.length) { buildWheelValues(); return; }
+  const want = stock && stock.length ? String(stock[0]) : null;
+  if (!wheelValues.length || (want && BOX_FACES[want] && want !== wheelFaceKey)) { buildWheelValues(want); return; }
   layoutWheel();
   drawWheel();
 }
@@ -1047,11 +1089,27 @@ async function spinWhileWaiting(apiPromise) {
 // เมื่อรู้ผลจริงแล้ว — ชะลอจากความเร็วปัจจุบันไปหยุดที่ช่องตรงกับรางวัลจริง
 // ใช้ cubic ease-out: ความเร็วเริ่มต้น = v0 พอดี (ต่อเนื่องจากช่วงหมุนวน) แล้วค่อยๆ ช้าลงจนหยุด
 // ระยะทาง delta ถูกบังคับให้ไม่น้อยกว่า v0 x DECEL_MIN_MS / 3 จึงชะลออย่างน้อย DECEL_MIN_MS ทุกรอบ (T = 3 x delta / v0)
-async function landOnAmount(amount) {
+// หน้าวงล้อของรางวัลที่ได้จริง: ตัวช่วยบางตัวทำให้ได้รางวัลจากกล่องอื่น (UPGRADE/WARP/MYSTERY) → สลับหน้าให้ตรง
+function prizeFaceKey(result, milestone) {
+  const h = result && result.helper_used;
+  const d = String((result && result.draws) || '');
+  if (h === 'up' && NEXT_BOX[milestone]) return NEXT_BOX[milestone];
+  if (h === 'warp') { const m = d.match(/^from (\d+)$/); if (m) return m[1]; }
+  if (h === 'mystery') { const m = d.match(/^up\|from (\d+)$/); if (m) return m[1]; }
+  return String(milestone);
+}
+function setWheelFace(key) {
+  wheelFaceKey = String(key);
+  wheelValues = shuffleSpaced(faceFor(key));
+}
+
+async function landOnAmount(amount, faceKey) {
   const v0 = wheelVelocity || WHEEL_V0;
   stopContinuousSpin();
+  if (faceKey && BOX_FACES[String(faceKey)] && String(faceKey) !== wheelFaceKey && faceFor(faceKey).includes(amount)) setWheelFace(faceKey);
 
-  let targetIndex = wheelValues.indexOf(amount);
+  const hits = wheelValues.map((v, i) => v === amount ? i : -1).filter(i => i >= 0);
+  let targetIndex = hits.length ? hits[Math.floor(Math.random() * hits.length)] : -1;   // เลขซ้ำหลายช่อง สุ่มหยุดช่องใดช่องหนึ่ง
   if (targetIndex === -1) {
     // เผื่อ backend ส่งค่านอกชุดตัวเลขล่อ (ไม่ควรเกิดตามปกติ) — สุ่มช่องแล้วสลับให้โชว์ค่าจริงตอนจะหยุด
     targetIndex = Math.floor(Math.random() * wheelValues.length);
@@ -1104,8 +1162,8 @@ async function landOnAmount(amount) {
 }
 
 // ตั๋วเฉลยรางวัล — เรียกตอนวงล้อหยุดแล้ว (celebrate=true) หรือตอนกู้คืนผลเก่าแบบเงียบๆ (celebrate=false)
-function presentTicket(milestone, amount, celebrate = true) {
-  const isJackpot = Number(amount) >= JACKPOT_AMOUNT;
+function presentTicket(milestone, amount, celebrate = true, rare = false) {
+  const isJackpot = String(milestone) === 'PAID' && Number(amount) >= JACKPOT_AMOUNT;
   ticketTier.textContent = isJackpot ? 'Jackpot' : boxNameFor(milestone);
   ticket.classList.toggle('jackpot', isJackpot);
   revealCard.dataset.jp = isJackpot ? '1' : '0';   // เปิดแสงรัศมีทองหลังตั๋วผ่าน CSS
@@ -1116,6 +1174,7 @@ function presentTicket(milestone, amount, celebrate = true) {
   if (celebrate) {
     countUp(ticketAmt, amount);
     if (isJackpot) spawnGoldShower();
+    else if (rare) { spawnConfetti(24); spawnRareShower(); }
     else spawnConfetti(16);
   } else {
     ticketAmt.textContent = amount;
@@ -1126,7 +1185,7 @@ function presentTicket(milestone, amount, celebrate = true) {
 async function playRound(milestone, requestOpen, spinText, respinToken) {
   setState('play');
   revealCard.dataset.jp = '0';
-  buildWheelValues();
+  buildWheelValues(milestone);
   ticket.classList.remove('show');
   claimBtn.classList.remove('show');
 
@@ -1152,19 +1211,22 @@ async function playRound(milestone, requestOpen, spinText, respinToken) {
   setPhase(2);
   // X2 / FLIP X2 / JACKPOT SHOT / MATCH 3: วงล้อหยุดที่ช่องเดิม (ค่าก่อนคูณอยู่ท้าย draws) แต่ตั๋วโชว์ตัวเลขหลังคูณ
   const landBase = ['x2', 'flip', 'jackshot', 'slot'].includes(result.helper_used) ? Number(String(result.draws || '').split('|').pop()) : 0;
-  await landOnAmount(landBase > 0 ? landBase : amount);
+  const faceKey = prizeFaceKey(result, milestone);
+  const baseAmt = landBase > 0 ? landBase : amount;
+  await landOnAmount(baseAmt, faceKey);
 
   await wait(500); // ให้วงล้อนิ่งสนิทและเห็นช่องที่หยุดสักครู่ แล้วขึ้นตั๋วเลย (ตัดแฟลชหน้าจอออกแล้ว)
 
   const offer = respinPre ? await withTimeout(respinPre, 1500, null) : null;   // ปกติตอบแล้วก่อนถึงตรงนี้ ไม่เสียเวลา
 
   setState('result');
-  const jackpot = amount >= JACKPOT_AMOUNT;
+  const jackpot = String(milestone) === 'PAID' && amount >= JACKPOT_AMOUNT;
+  const rare = !jackpot && faceKey !== 'PAID' && isRarePrize(faceKey, baseAmt);
   setTitle(jackpot ? 'JACKPOT! ยินดีด้วย' : 'ขอแสดงความยินดี');
   setHint(jackpot ? 'รางวัลพิเศษประจำเดือนนี้ เป็นของคุณ' : (pendingHint || 'คุณได้รับส่วนลดค่าเช่า'));
   pendingHint = null;
   applyRespinOffer(offer);          // จัดแถวปุ่มก่อน แล้วค่อยโชว์ตั๋ว+ปุ่ม พร้อมกัน
-  presentTicket(milestone, amount);
+  presentTicket(milestone, amount, true, rare);
 
   return { success: true, result };
 }
@@ -1358,12 +1420,12 @@ async function startRound() {
         showQuickTicket(milestone, matchedItem.amount);
       } else {
         showToast('สิทธิ์นี้ถูกใช้เรียบร้อยแล้ว กำลังเปิดประวัติให้ดูผล', 'success', 6000);
-        openHistoryOverlay();
+        openHistoryOverlay('his');
         updateStartState();
       }
     } catch (e) {
       showToast('สิทธิ์นี้ถูกใช้เรียบร้อยแล้ว กำลังเปิดประวัติให้ดูผล', 'success', 6000);
-      openHistoryOverlay();
+      openHistoryOverlay('his');
       updateStartState();
     }
   } else if (!loadFailed) {
@@ -1475,6 +1537,8 @@ async function callGASWithRetry(action, params, retries = 1, delayMs = 1200, tim
 const DATA_FETCH_TIMEOUT_MS = 10000;   // เวลารอโหลดข้อมูลต่อครั้ง (ลองใหม่อัตโนมัติ 1 รอบถ้าพลาด รวมสูงสุดราว 10+10 วินาที)
 
 async function loadLootBoxForRoom(roomNo) {
+  ibBtn.hidden = false;
+  refreshVouchers(String(roomNo).trim());      // ดึงคูปองคู่ขนานกับข้อมูลกล่อง ไม่ต้องรอกัน
   try {
     const result = await callGASWithRetry('getLootBoxDataByRoom', { roomNo }, 1, 1200, DATA_FETCH_TIMEOUT_MS);
     if (!result.success) { showError(result.message || 'ไม่สามารถโหลดข้อมูลได้ กรุณาลองใหม่อีกครั้ง', true); return; }
@@ -1509,7 +1573,81 @@ async function loadLootBoxByUserId(userId) {
 //  HISTORY BUTTON + SHEET
 // ============================================================
 function showHistoryButton() {
-  document.getElementById('btn-history').classList.add('show');
+  document.getElementById('btn-inbox').hidden = false;
+  refreshVouchers();
+}
+
+// ── หน้า "ข้อความ": ทั้งหมด / สิทธิพิเศษ / ประวัติ — สิทธิพิเศษ = คูปองตัวช่วยฟรีที่ใช้ได้ (ดึงจาก profileInfo ไม่ต้องมีกล่อง)
+let ibVouchers = null, ibHistory = null, ibTab = 'all';
+const ibBtn = document.getElementById('btn-inbox');
+function vouchersUsable(list) {
+  return (Array.isArray(list) ? list : []).filter(v => v && v.helper && daysLeft(v.expires) >= 0);
+}
+const VOU_LS = (room) => 'gacha_vou_' + room;
+let vouInflight = null;
+function loadCachedVouchers(room) {           // แสดงจุดแดงทันทีจากครั้งก่อน (วันหมดอายุกรองใหม่ทุกครั้ง)
+  try {
+    const raw = localStorage.getItem(VOU_LS(room));
+    if (raw) { ibVouchers = vouchersUsable(JSON.parse(raw)); renderVouchers(); }
+  } catch (e) {}
+}
+async function refreshVouchers(room) {
+  room = room || currentRoomNo;
+  if (!room) return;
+  if (ibVouchers === null) loadCachedVouchers(room);
+  try {
+    let data = null;
+    if (pfCache && pfCache.room === room && Date.now() - pfCache.ts < PF_CACHE_MS) data = pfCache.data;
+    else {
+      if (!vouInflight || vouInflight.room !== room) {
+        vouInflight = { room, p: callGAS('profileInfo', { roomNo: room }) };
+      }
+      const cur = vouInflight;
+      const res = await cur.p;
+      if (vouInflight === cur) vouInflight = null;
+      if (!res || !res.success || !res.profile) return;           // ล้มเหลว: ใช้ค่าเดิม
+      pfCache = { room, ts: Date.now(), data: res.profile };
+      data = res.profile;
+    }
+    const all = Array.isArray(data.vouchers) ? data.vouchers : [];
+    try { localStorage.setItem(VOU_LS(room), JSON.stringify(all.map(v => ({ helper: v.helper, source: v.source, expires: v.expires })))); } catch (e) {}
+    ibVouchers = vouchersUsable(all);
+    renderVouchers();
+  } catch (e) { vouInflight = null; }
+}
+function vouchersHtml(list) {
+  return list.map(v => {
+    const m = HELPER_META[v.helper], n = daysLeft(v.expires);
+    return `<div class="ib-item"><span class="ib-ic"><svg aria-hidden="true"><use href="#i-gift"/></svg></span>
+      <div><p class="ib-t">ตัวช่วยฟรี 1 ใบ · ${esc(pfHelperName(v.helper))}</p>
+      <p class="ib-d">ใช้กับกล่องเช็คอิน</p>
+      <p class="ib-m${n <= 3 ? ' soon' : ''}">หมดอายุ ${esc(thDay(v.expires))} · ${n <= 0 ? 'หมดอายุวันนี้' : 'เหลือ ' + n + ' วัน'}</p></div></div>`;
+  }).join('');
+}
+function renderVouchers() {
+  const list = ibVouchers || [];
+  ibBtn.classList.toggle('has-dot', list.length > 0);
+  document.getElementById('ibTabVou').classList.toggle('dot', list.length > 0);
+  const html = list.length ? vouchersHtml(list) : '';
+  document.getElementById('ib-all-vou').innerHTML = html ? '<p class="ib-sec">สิทธิพิเศษ</p>' + html : '';
+  document.getElementById('ib-vou').innerHTML = html || `<div class="h-empty">
+      <p class="h-empty-title">ยังไม่มีสิทธิพิเศษตอนนี้</p>
+      <p>ตัวช่วยฟรีได้จากห้องโชคดีของวัน หรือการจ่ายบิลตรงเวลา</p></div>`;
+}
+function setIbTab(t) {
+  ibTab = t;
+  document.querySelectorAll('.ib-tab').forEach(b => {
+    const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.getElementById('ib-all').hidden = t !== 'all';
+  document.getElementById('ib-vou').hidden = t !== 'vou';
+  document.getElementById('ib-his').hidden = t !== 'his';
+  document.getElementById('history-body').scrollTop = 0;
+}
+document.querySelectorAll('.ib-tab').forEach(b => b.addEventListener('click', () => setIbTab(b.dataset.tab)));
+function setHistPane(html, allHtml) {      // allHtml = เนื้อหาแท็บ "ทั้งหมด" (ประวัติเดือนล่าสุดเท่านั้น)
+  document.getElementById('ib-his').innerHTML = html;
+  document.getElementById('ib-all-his').innerHTML = allHtml === undefined ? html : allHtml;
 }
 
 const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
@@ -1540,21 +1678,24 @@ function getTierMeta(tierRaw) {
   };
   hb.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
-  new MutationObserver(() => requestAnimationFrame(update)).observe(hb, { childList: true });
+  new MutationObserver(() => requestAnimationFrame(update)).observe(hb, { childList: true, subtree: true });
   if (window.ResizeObserver) new ResizeObserver(update).observe(hb);
 })();
 
 let historyLastFocus = null;
 
-function openHistoryOverlay() {
+function openHistoryOverlay(tab) {
   const overlay = document.getElementById('history-overlay');
   if (overlay.classList.contains('active')) return;
   historyLastFocus = document.activeElement;
   overlay.classList.add('active');
   document.body.classList.add('lock');
   revealCard.inert = true;
+  setIbTab(tab === 'his' || tab === 'vou' ? tab : 'all');
+  renderVouchers();
   document.getElementById('history-close').focus();
   loadHistory();
+  pfCache = null; refreshVouchers();
 }
 function closeHistoryOverlay() {
   document.getElementById('history-overlay').classList.remove('active');
@@ -1772,7 +1913,7 @@ function renderProfile(d) {
     ${lines.length ? `<ul class="pf-help">${lines.join('')}</ul>` : '<p class="pf-empty">ยังไม่ได้เปิดกล่องรอบนี้</p>'}
     <p class="pf-note">แต้มเช็คอินที่ไม่ได้ใช้ยังเป็นส่วนลดบิลตามปกติ กล่องที่ไม่ได้เปิดจะหมดอายุเมื่อตัดบิล</p>
     <div class="pf-actions"><button type="button" class="btn ghost" id="pfHistory">ดูประวัติการลุ้น</button></div>`;
-  document.getElementById('pfHistory').addEventListener('click', () => { closeProfile(); openHistoryOverlay(); });
+  document.getElementById('pfHistory').addEventListener('click', () => { closeProfile(); openHistoryOverlay('his'); });
 }
 async function loadProfile() {
   if (pfCache && pfCache.room === currentRoomNo && Date.now() - pfCache.ts < PF_CACHE_MS) { renderProfile(pfCache.data); return; }
@@ -1822,10 +1963,8 @@ function historyMessage(title, sub, withRetry) {
 function historyCacheKey() { return 'gacha_hist_' + currentRoomNo; }
 
 async function loadHistory() {
-  const body = document.getElementById('history-body');
-
   if (!currentRoomNo) {
-    body.innerHTML = historyMessage('ไม่พบข้อมูลห้อง', '', false);
+    setHistPane(historyMessage('ไม่พบข้อมูลห้อง', '', false));
     return;
   }
 
@@ -1839,54 +1978,44 @@ async function loadHistory() {
     }
   } catch (e) {}
   if (!shownFromCache) {
-    body.innerHTML = '<div class="h-skel" aria-label="กำลังโหลด"><i></i><i></i><i></i><i></i></div>';
+    setHistPane('<div class="h-skel" aria-label="กำลังโหลด"><i></i><i></i><i></i><i></i></div>');
   }
 
   try {
     const result = await callGASWithRetry('getLootHistory', { roomNo: currentRoomNo }, 1, 1200, 15000);
     if (!result.success) {
-      if (!shownFromCache) body.innerHTML = historyMessage('ไม่สามารถโหลดประวัติได้', result.message || '', true);
+      if (!shownFromCache) setHistPane(historyMessage('ไม่สามารถโหลดประวัติได้', result.message || '', true));
       return;
     }
     const history = result.history || [];
     renderHistory(history);
     try { sessionStorage.setItem(historyCacheKey(), JSON.stringify({ history, ts: Date.now() })); } catch (e) {}
   } catch (e) {
-    if (!shownFromCache) body.innerHTML = historyMessage('ไม่สามารถโหลดประวัติได้', 'กรุณาลองใหม่อีกครั้ง', true);
+    if (!shownFromCache) setHistPane(historyMessage('ไม่สามารถโหลดประวัติได้', 'กรุณาลองใหม่อีกครั้ง', true));
   }
 }
 
 function renderHistory(history) {
-  const body = document.getElementById('history-body');
-
   if (!history.length) {
-    body.innerHTML = historyMessage('ยังไม่มีประวัติ', 'ผลที่ได้รับจะแสดงที่นี่', false);
+    setHistPane(historyMessage('ยังไม่มีประวัติ', 'ผลที่ได้รับจะแสดงที่นี่', false));
     return;
   }
 
-  body.innerHTML = history.map(h => {
+  const parts = history.map(h => {
     const total     = h.items.reduce((s, it) => s + (it.opened ? Number(it.amount) : 0), 0);
     const hasOpened = h.items.some(it => it.opened);
 
     const rows = h.items.map(it => {
       const meta = getTierMeta(it.tier);
       const st = !it.opened ? 'skip' : (h.applied ? 'done' : 'wait');
-      const tab = st === 'wait' ? 'รอหักบิล'
-                : st === 'done' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>หักบิลแล้ว'
-                : 'ไม่ใช้สิทธิ์';
-      const main = it.opened
-        ? `<span class="cp-amt"><small>ส่วนลด</small>฿${Number(it.amount).toLocaleString()}</span>
-           <span class="cp-sub">หักจากบิลค่าเช่า</span>`
-        : `<span class="cp-amt is-muted">ไม่ได้ใช้สิทธิ์</span>
-           <span class="cp-sub">หมดอายุแล้ว</span>`;
+      const stTxt = st === 'wait' ? 'รอหักบิล' : st === 'done' ? '✓ หักบิลแล้ว' : 'ไม่ใช้สิทธิ์';
       return `
-        <li class="cp cp-${st}" style="--tier-color:${meta.color}">
-          <span class="cp-logo"><img src="assets/logo.png" alt="" loading="lazy"></span>
-          <span class="cp-body">
-            <span class="cp-name">${esc(meta.name)}</span>
-            ${main}
-          </span>
-          <span class="cp-tab">${tab}</span>
+        <li class="h-row ${st}" style="--tier-color:${meta.color}">
+          <span class="h-tier"><i class="h-dot"></i>
+            <span class="h-text"><span class="h-name">${esc(meta.name)}</span>
+            <span class="h-reason">${it.opened ? 'หักจากบิลค่าเช่า' : 'หมดอายุแล้ว'}</span></span></span>
+          <span class="h-right"><span class="h-amount">${it.opened ? '฿' + Number(it.amount).toLocaleString() : '—'}</span>
+            <span class="h-stat ${st}">${stTxt}</span></span>
         </li>`;
     }).join('');
 
@@ -1908,7 +2037,8 @@ function renderHistory(history) {
         <ul class="h-list">${rows}</ul>
         ${totalHtml}
       </section>`;
-  }).join('');
+  });
+  setHistPane(parts.join(''), parts[0]);
 }
 
 // ============================================================
@@ -1969,7 +2099,7 @@ async function init() {
   await bootLoad();
 
   if (params.get('view') === 'history' && currentRoomNo) {
-    openHistoryOverlay();
+    openHistoryOverlay('his');
   } else if (params.get('profile') === '1' && currentRoomNo) {
     openProfile();
   }
